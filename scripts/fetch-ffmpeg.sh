@@ -17,10 +17,13 @@ case "$triple" in
     want="$(awk -v f="$zip" '$2 == f || $2 == "*" f {print $1}' "$tmp/checksums.sha256")"
     [ -n "$want" ] || { echo "No checksum found for $zip" >&2; exit 1; }
     echo "$want  $tmp/ffmpeg.zip" | sha256sum -c - >&2
-    unzip -q -j "$tmp/ffmpeg.zip" '*/bin/ffmpeg.exe' '*/bin/ffprobe.exe' -d "$tmp"
+    # Git Bash on the GitHub Windows runners has no unzip, but 7-Zip is installed there.
+    # Relative names inside $tmp, so no path conversion is needed for the Windows program.
+    (cd "$tmp"
+     if command -v unzip >/dev/null; then unzip -q -j -o ffmpeg.zip '*/bin/ffmpeg.exe' '*/bin/ffprobe.exe' '*/LICENSE.txt'
+     else 7z e -y -r ffmpeg.zip ffmpeg.exe ffprobe.exe LICENSE.txt >/dev/null; fi)
     cp "$tmp/ffmpeg.exe"  "$out/ffmpeg-$triple.exe"
     cp "$tmp/ffprobe.exe" "$out/ffprobe-$triple.exe"
-    unzip -q -j -o "$tmp/ffmpeg.zip" '*/LICENSE.txt' -d "$tmp"
     cp "$tmp/LICENSE.txt" "$out/FFMPEG-LICENSE.txt" ;;
   x86_64-apple-darwin|aarch64-apple-darwin)
     # UNTESTED and not pinned: evermeet.cx provides x86_64 builds (run on Apple Silicon through Rosetta).
