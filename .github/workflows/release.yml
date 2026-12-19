@@ -103,7 +103,7 @@ jobs:
         shell: bash
         run: |
           mkdir out
-          find target/${{ matrix.triple }}/release/bundle -type f \( -name '*.AppImage' -o -name '*.deb' -o -name '*.rpm' -o -name '*-setup.exe' \) -exec cp {} out/ \;
+          find target/${{ matrix.triple }}/release/bundle -type f \( -name '*.AppImage' -o -name '*.deb' -o -name '*.rpm' -o -name '*-setup.exe' \) ! -name 'linuxdeploy*' -exec cp {} out/ \;
           cp src-tauri/binaries/THIRD-PARTY-RUST.txt "out/THIRD-PARTY-RUST-${{ matrix.triple }}.txt"
       - uses: actions/upload-artifact@v7
         with:
@@ -188,6 +188,7 @@ jobs:
           done
       - name: Create GitHub release
         run: |
-          awk -v v="## [$VERSION]" 'index($0, v) == 1 {on=1; next} on && /^## \[/ {exit} on' CHANGELOG.md > notes.md
+          awk -v v="## [$VERSION]" 'index($0, v) == 1 {on=1; next} on && /^## \[/ {exit} on' CHANGELOG.md > changes.md
+          cat .github/release-downloads.md changes.md > notes.md
           printf '\n## Docker\n\n```\ndocker pull ghcr.io/%s:%s\n```\n' "${GITHUB_REPOSITORY,,}" "$VERSION" >> notes.md
           gh release create "v$VERSION" dist/* --target "$GITHUB_SHA" --title "v$VERSION" --notes-file notes.md

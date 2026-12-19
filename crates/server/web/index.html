@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>Audiobook Creator</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22 width=%22512%22 height=%22512%22%3E%3Crect width=%22512%22 height=%22512%22 rx=%22112%22 fill=%22%23b4561f%22/%3E%3Cpath d=%22M96 300 V252 C96 158 168 92 256 92 S416 158 416 252 V300%22 fill=%22none%22 stroke=%22%23fff7f0%22 stroke-width=%2236%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Crect x=%2270%22 y=%22268%22 width=%2272%22 height=%22128%22 rx=%2230%22 fill=%22%23fff7f0%22/%3E%3Crect x=%22370%22 y=%22268%22 width=%2272%22 height=%22128%22 rx=%2230%22 fill=%22%23fff7f0%22/%3E%3Cpath d=%22M248 268 C226 248 196 244 170 250 V380 C196 374 226 378 248 398 Z M264 268 C286 248 316 244 342 250 V380 C316 374 286 378 264 398 Z%22 fill=%22%23fff7f0%22/%3E%3C/svg%3E">
 <style>
   :root {
     --bg: #f6f5f3; --surface: #ffffff; --surface-2: #f0efec; --ink: #1d1d1b; --muted: #6b6a66;
@@ -50,7 +51,8 @@
 
   /* ---------- Header ---------- */
   header { display: flex; align-items: center; gap: 12px; padding: 0 14px; border-bottom: 1px solid var(--line); background: var(--surface); min-width: 0; }
-  header .app { font-weight: 650; letter-spacing: .01em; white-space: nowrap; }
+  header .logo { width: 24px; height: 24px; flex: none; }
+  header .app { display: flex; align-items: center; gap: 8px; font-weight: 650; letter-spacing: .01em; white-space: nowrap; }
   header .crumb { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   header .spacer { flex: 1; }
   .lang { height: 24px; border: 1px solid var(--line-strong); border-radius: 99px; background: var(--surface); color: var(--muted); font-size: 11px; padding: 0 4px; cursor: pointer; }
@@ -212,7 +214,7 @@
 <body>
 
 <header>
-  <span class="app">Audiobook Creator</span>
+  <span class="app"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#b4561f"/><path d="M96 300 V252 C96 158 168 92 256 92 S416 158 416 252 V300" fill="none" stroke="#fff7f0" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/><rect x="70" y="268" width="72" height="128" rx="30" fill="#fff7f0"/><rect x="370" y="268" width="72" height="128" rx="30" fill="#fff7f0"/><path d="M248 268 C226 248 196 244 170 250 V380 C196 374 226 378 248 398 Z M264 268 C286 248 316 244 342 250 V380 C316 374 286 378 264 398 Z" fill="#fff7f0"/></svg>Audiobook Creator</span>
   <span class="crumb" id="crumb"></span>
   <span class="spacer"></span>
   <select class="lang" id="lang" data-i18n-aria="language" data-i18n-title="language"><option value="en">English</option><option value="de">Deutsch</option></select>

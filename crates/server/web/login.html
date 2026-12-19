@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <title>Sign in – Audiobook Creator</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22 width=%22512%22 height=%22512%22%3E%3Crect width=%22512%22 height=%22512%22 rx=%22112%22 fill=%22%23b4561f%22/%3E%3Cpath d=%22M96 300 V252 C96 158 168 92 256 92 S416 158 416 252 V300%22 fill=%22none%22 stroke=%22%23fff7f0%22 stroke-width=%2236%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Crect x=%2270%22 y=%22268%22 width=%2272%22 height=%22128%22 rx=%2230%22 fill=%22%23fff7f0%22/%3E%3Crect x=%22370%22 y=%22268%22 width=%2272%22 height=%22128%22 rx=%2230%22 fill=%22%23fff7f0%22/%3E%3Cpath d=%22M248 268 C226 248 196 244 170 250 V380 C196 374 226 378 248 398 Z M264 268 C286 248 316 244 342 250 V380 C316 374 286 378 264 398 Z%22 fill=%22%23fff7f0%22/%3E%3C/svg%3E">
 <style>
   :root { color-scheme: light dark; --b:#8886; }
   * { box-sizing: border-box; }
   body { font: 14px system-ui, sans-serif; margin: 0; min-height: 100vh; display: grid; place-items: center; }
   form { width: min(340px, 90vw); display: grid; gap: 10px; }
-  h1 { font-size: 18px; margin: 0 0 6px; }
+  h1 { font-size: 18px; margin: 0 0 6px; display: flex; align-items: center; gap: 10px; }
   label { display: grid; gap: 4px; }
   input, button { font: inherit; padding: 8px 10px; border: 1px solid var(--b); border-radius: 4px; background: transparent; color: inherit; }
   button { cursor: pointer; font-weight: 600; }
@@ -18,7 +19,7 @@
 </head>
 <body>
 <form id="f">
-  <h1>Audiobook Creator</h1>
+  <h1><svg viewBox="0 0 512 512" width="32" height="32" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#b4561f"/><path d="M96 300 V252 C96 158 168 92 256 92 S416 158 416 252 V300" fill="none" stroke="#fff7f0" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/><rect x="70" y="268" width="72" height="128" rx="30" fill="#fff7f0"/><rect x="370" y="268" width="72" height="128" rx="30" fill="#fff7f0"/><path d="M248 268 C226 248 196 244 170 250 V380 C196 374 226 378 248 398 Z M264 268 C286 248 316 244 342 250 V380 C316 374 286 378 264 398 Z" fill="#fff7f0"/></svg>Audiobook Creator</h1>
   <label><span id="lUser">User</span> <input id="user" name="username" autocomplete="username" autofocus required></label>
   <label><span id="lPassword">Password</span> <input id="password" name="password" type="password" autocomplete="current-password" required></label>
   <button id="go">Sign in</button>

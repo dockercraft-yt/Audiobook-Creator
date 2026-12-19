@@ -9,8 +9,8 @@ mkdir -p "$out"
 case "$triple" in
   x86_64-pc-windows-msvc)
     # BtbN build, FFmpeg 9.1, LGPL (without GPL libraries such as x264/x265; contains libopus and the native AAC encoder).
-    # Pinned to one release and verified against its checksums.sha256.
-    tag="autobuild-2026-12-18-12-47"; zip="ffmpeg-n9.1-55-g7b14643730-win64-lgpl-9.1.zip"
+    # Pinned to one release and verified against its checksums.sha256. Pin a month-end release: BtbN deletes the daily ones.
+    tag="autobuild-2026-11-30-12-45"; zip="ffmpeg-n9.1-7-gb19b76de55-win64-lgpl-9.1.zip"
     base="https://github.com/BtbN/FFmpeg-Builds/releases/download/$tag"
     curl -fsSL -o "$tmp/ffmpeg.zip" "$base/$zip"
     curl -fsSL -o "$tmp/checksums.sha256" "$base/checksums.sha256"
