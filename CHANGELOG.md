@@ -5,13 +5,21 @@ the version number is in `VERSION`, `Cargo.toml` and `src-tauri/tauri.conf.json`
 
 ## [Unreleased]
 
-### Added
-- New logo and app icon (headphones around an open book), favicon, logo in the header and on the login page, README banner.
-
 ### Planned
 - Test the Windows installer on a real Windows; make sorting the file list by dragging reliable on Windows.
 - Even smaller Docker image with an own minimal FFmpeg build (today 219 MB, about 211 MB of it Alpine's FFmpeg); would also simplify the GPL question.
 - Decide how chapters should behave when files are added, removed or reordered.
+
+## [0.1.1] – 2026-12-20
+
+### Added
+- New logo and app icon (headphones around an open book), favicon, logo in the header and on the login page, README banner.
+
+### Changed
+- Windows installer: the bundled FFmpeg is now a month-end build (n9.1-7-gb19b76de55, LGPL) that stays available upstream.
+
+### Fixed
+- The GitHub release no longer contains the AppImage build tools; its text explains which file to download.
 
 ## [0.1.0] – 2026-12-19
 
