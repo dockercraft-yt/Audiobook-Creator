@@ -1,0 +1,19 @@
+services:
+  audiobook-creator:
+    container_name: audiobook-creator
+    build: .
+    ports:
+      # Reachable locally only. Change deliberately for LAN/reverse proxy (and set a password then!).
+      - "127.0.0.1:8080:8080"
+    environment:
+      # Access protection with a login page. User: ABC_USER (default: admin). No password = no protection.
+      # Value from .env (do not commit) or alternatively ABC_PASSWORD_FILE with a Docker secret.
+      # ABC_AUTH=off switches the login off completely (the password is ignored then).
+      ABC_AUTH: ${ABC_AUTH:-on}
+      ABC_USER: ${ABC_USER:-admin}
+      ABC_PASSWORD: ${ABC_PASSWORD:-}
+      ABC_SESSION_HOURS: ${ABC_SESSION_HOURS:-12}
+    volumes:
+      # Audiobook sources and output folder
+      - ./data:/data
+    restart: unless-stopped

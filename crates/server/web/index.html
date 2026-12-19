@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Audiobook Creator</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root {
+    --bg: #f6f5f3; --surface: #ffffff; --surface-2: #f0efec; --ink: #1d1d1b; --muted: #6b6a66;
+    --line: #dddbd6; --line-strong: #c9c6bf; --accent: #b4561f; --accent-ink: #ffffff; --accent-soft: #f6e7dc;
+    --ok: #2f7d4f; --ok-soft: #e3f1e8; --warn: #9a6a00; --warn-soft: #fbf0d4; --err: #b3261e; --err-soft: #fbe4e2;
+    --r: 6px; --mono: ui-monospace, "JetBrains Mono", "Cascadia Mono", "DejaVu Sans Mono", monospace;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1b1b1a; --surface: #242423; --surface-2: #2c2c2a; --ink: #ecebe7; --muted: #9c9a94;
+      --line: #383735; --line-strong: #4a4946; --accent: #e08a4f; --accent-ink: #1b1b1a; --accent-soft: #3a2a1f;
+      --ok: #6cc48f; --ok-soft: #1f3327; --warn: #e2b54a; --warn-soft: #3a3120; --err: #f08a80; --err-soft: #3d2321;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; font: 13.5px/1.4 system-ui, "Segoe UI", "Noto Sans", sans-serif; color: var(--ink); background: var(--bg);
+    display: grid; grid-template-rows: 44px 1fr auto; overflow: hidden; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .num, .time { font-variant-numeric: tabular-nums; }
+  .time { font-family: var(--mono); font-size: 12.5px; }
+  [hidden] { display: none !important; }
+
+  /* ---------- Buttons & fields ---------- */
+  .btn { height: 30px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--surface);
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .btn:hover { background: var(--surface-2); }
+  .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .file:focus-visible, .cover:focus-visible, .drop:focus-visible, .entry:focus-visible, .hit:focus-visible, .tab:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 1px; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .btn.primary:hover { filter: brightness(1.06); }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+  .btn.ghost:hover { background: var(--surface-2); color: var(--ink); }
+  .btn.icon { width: 26px; height: 26px; padding: 0; justify-content: center; }
+  .btn.big { height: 36px; padding: 0 20px; font-size: 14px; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .field { height: 30px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--surface); width: 100%; min-width: 0; }
+  textarea.field { height: auto; padding: 6px 8px; resize: vertical; }
+  select.field { padding-right: 4px; }
+  .field:disabled { opacity: .5; }
+  .field::placeholder { color: var(--muted); opacity: .8; }
+  .lbl { font-size: 12px; color: var(--muted); display: block; margin-bottom: 3px; }
+
+  /* ---------- Header ---------- */
+  header { display: flex; align-items: center; gap: 12px; padding: 0 14px; border-bottom: 1px solid var(--line); background: var(--surface); min-width: 0; }
+  header .app { font-weight: 650; letter-spacing: .01em; white-space: nowrap; }
+  header .crumb { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  header .spacer { flex: 1; }
+  .lang { height: 24px; border: 1px solid var(--line-strong); border-radius: 99px; background: var(--surface); color: var(--muted); font-size: 11px; padding: 0 4px; cursor: pointer; }
+  .mode-tag { font-size: 11px; padding: 2px 7px; border-radius: 99px; border: 1px solid var(--line-strong); color: var(--muted); white-space: nowrap; }
+
+  /* ---------- Main grid ---------- */
+  .work { display: grid; grid-template-columns: 340px 1fr; min-height: 0; }
+  aside { border-right: 1px solid var(--line); background: var(--surface); display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  main { overflow: auto; padding: 18px 22px 28px; min-width: 0; }
+  .sec-h { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; min-height: 30px; }
+  .sec-h h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin: 0; color: var(--muted); font-weight: 650; }
+  .sec-h .meta { color: var(--muted); font-size: 12.5px; }
+  .sec-h .spacer { flex: 1; }
+
+  /* ---------- Sources (sidebar) ---------- */
+  .pane { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .side-h { padding: 12px 12px 8px; }
+  .side-h .sum { display: flex; justify-content: space-between; margin-top: 8px; color: var(--muted); font-size: 12.5px; }
+  .side-actions { display: flex; gap: 6px; }
+  .side-actions .btn { flex: 1; justify-content: center; }
+  .filelist { flex: 1; overflow: auto; padding: 4px 6px; min-height: 0; }
+  .file { position: relative; display: grid; grid-template-columns: 14px 22px 1fr auto; gap: 0 6px; align-items: center; padding: 6px 6px; border-radius: var(--r); cursor: default; }
+  .file:hover, .file.sel { background: var(--surface-2); }
+  .file .grip { color: var(--line-strong); cursor: grab; font-size: 11px; letter-spacing: -2px; user-select: none; }
+  .file .idx { color: var(--muted); text-align: right; font-size: 12px; }
+  .file .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file .sub { grid-column: 3 / 5; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .file .dur { color: var(--muted); }
+  .file .ops { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: flex; gap: 2px; padding: 2px; border-radius: var(--r); background: var(--surface-2); visibility: hidden; }
+  .file:hover .ops, .file.sel .ops, .file:focus-within .ops { visibility: visible; }
+  .file.dragging { opacity: .4; }
+  .file.drop-above { box-shadow: inset 0 2px 0 var(--accent); }
+  .file.drop-below { box-shadow: inset 0 -2px 0 var(--accent); }
+  .side-foot { border-top: 1px solid var(--line); padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  #sideFoot span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .drop { margin: 10px 12px; flex: 1; border: 1.5px dashed var(--line-strong); border-radius: 10px; display: grid; place-content: center; text-align: center; color: var(--muted); padding: 20px; gap: 6px; cursor: pointer; }
+  .drop b { color: var(--ink); font-weight: 600; }
+  .drop.hot, .drop:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .note { margin: 0 12px 8px; padding: 7px 9px; border-radius: var(--r); font-size: 12px; background: var(--warn-soft); color: var(--warn); }
+  /* Server browser (Docker) */
+  .kind { font-size: 10px; font-weight: 650; letter-spacing: .04em; text-align: center; padding: 1px 0; border-radius: 3px; background: var(--surface-2); color: var(--muted); min-height: 15px; }
+  .kind.k-audio { background: var(--accent-soft); color: var(--accent); }
+  /* Picker dialog for files on the server (Docker/browser) */
+  #srv { width: min(720px, 94vw); }
+  .srv-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; padding: 8px 14px; border-bottom: 1px solid var(--line); min-height: 42px; }
+  .crumb-btn { border: 0; background: none; cursor: pointer; padding: 3px 6px; border-radius: 4px; color: var(--muted); font: inherit; }
+  button.crumb-btn:hover { background: var(--surface-2); color: var(--ink); }
+  .crumb-btn.cur { color: var(--ink); font-weight: 600; cursor: default; }
+  .srv-sep { color: var(--line-strong); }
+  .srv-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 18px; border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+  .srv-tools label { display: flex; align-items: center; gap: 6px; color: var(--ink); }
+  .srv-list { height: 46vh; min-height: 200px; overflow: auto; padding: 4px 8px; }
+  .sentry { display: grid; grid-template-columns: 20px 50px 1fr auto; gap: 8px; align-items: center; padding: 5px 6px; border-radius: var(--r); cursor: pointer; min-height: 32px; }
+  .sentry:hover { background: var(--surface-2); }
+  .sentry.sel { background: var(--accent-soft); }
+  .sentry.dim { opacity: .5; cursor: default; }
+  .sentry .name { overflow-wrap: anywhere; min-width: 0; }
+  .sentry .go { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .srv-msg { margin: 0 18px 10px; padding: 7px 10px; border-radius: var(--r); font-size: 12.5px; background: var(--err-soft); color: var(--err); overflow-wrap: anywhere; }
+  .srv-count { flex: 1; color: var(--muted); font-size: 12.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* ---------- Book (cover + metadata) ---------- */
+  .book { display: grid; grid-template-columns: 184px 1fr; gap: 22px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+  .cover { width: 184px; aspect-ratio: 1; border-radius: 8px; border: 1.5px dashed var(--line-strong); display: grid; place-content: center; text-align: center;
+    color: var(--muted); font-size: 12px; cursor: pointer; position: relative; overflow: hidden; padding: 12px; }
+  .cover:hover, .cover.hot { border-color: var(--accent); color: var(--ink); }
+  .cover.has { border: 0; cursor: default; padding: 0; display: block; }
+  .cover img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; display: block; }
+  .cover .x { position: absolute; top: 6px; right: 6px; background: #0008; color: #fff; border: 0; border-radius: 99px; width: 24px; height: 24px; cursor: pointer; display: none; }
+  .cover.has:hover .x, .cover.has:focus-within .x { display: block; }
+  .cover-foot { font-size: 11.5px; color: var(--muted); margin-top: 6px; text-align: center; overflow-wrap: anywhere; }
+  .meta-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px 12px; align-content: start; min-width: 0; }
+  .c2 { grid-column: span 2; } .c3 { grid-column: span 3; } .c4 { grid-column: span 4; } .c6 { grid-column: span 6; }
+  .series { display: flex; gap: 6px; align-items: center; }
+  .series .field { width: 64px; } .series span { color: var(--muted); }
+  .flash { animation: flash 1.2s ease-out; }
+  @keyframes flash { 0% { background: var(--accent-soft); } 100% { background: var(--surface); } }
+
+  /* ---------- Chapters ---------- */
+  .chapters { margin-top: 26px; }
+  .tbl { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .tbl th { text-align: left; font-weight: 600; font-size: 12px; color: var(--muted); padding: 8px 10px; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+  .tbl td { padding: 3px 10px; border-bottom: 1px solid var(--line); }
+  .tbl tr:last-child td { border-bottom: 0; }
+  .tbl td.n { color: var(--muted); width: 40px; text-align: right; }
+  .tbl td.s { width: 140px; } .tbl td.l { width: 96px; color: var(--muted); text-align: right; } .tbl td.d { width: 40px; }
+  .tbl input { border: 1px solid transparent; background: transparent; height: 28px; padding: 0 6px; width: 100%; border-radius: 4px; }
+  .tbl input:hover { border-color: var(--line); }
+  .tbl input:focus { border-color: var(--accent); outline: 0; background: var(--surface); }
+  .tbl input.time { font-family: var(--mono); }
+  .tbl tr.bad td { background: var(--err-soft); }
+  .tbl tr .btn.icon { visibility: hidden; } .tbl tr:hover .btn.icon, .tbl tr:focus-within .btn.icon { visibility: visible; }
+  .empty { background: var(--surface); border: 1px dashed var(--line-strong); border-radius: 10px; padding: 26px; text-align: center; color: var(--muted); }
+  .empty .row { display: flex; gap: 8px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+  .menu-wrap { position: relative; }
+  .menu { position: absolute; right: 0; top: 34px; z-index: 20; min-width: 290px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px;
+    box-shadow: 0 8px 28px #0002; padding: 4px; }
+  .menu button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 7px 10px; border-radius: 5px; cursor: pointer; }
+  .menu button:hover, .menu button:focus-visible { background: var(--surface-2); }
+  .menu button:focus-visible { outline-offset: -2px; }
+  .menu small { display: block; color: var(--muted); font-size: 11.5px; }
+  .menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+  .menu label { display: flex; gap: 6px; padding: 0 10px 6px 28px; font-size: 12px; color: var(--muted); }
+  .paste { margin-bottom: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .paste textarea { font-family: var(--mono); font-size: 12.5px; }
+  .paste .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+  .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 2px 8px; border-radius: 99px; }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); } .badge.warn { background: var(--warn-soft); color: var(--warn); } .badge.err { background: var(--err-soft); color: var(--err); }
+
+  /* ---------- Footer: encoding + output ---------- */
+  footer { border-top: 1px solid var(--line); background: var(--surface); padding: 10px 16px; display: grid; grid-template-columns: auto 1fr auto; gap: 10px 18px; align-items: end; min-width: 0; }
+  .enc { display: flex; gap: 8px; align-items: end; }
+  .enc .f { display: flex; flex-direction: column; }
+  .enc select.field { width: auto; }
+  .enc #codec { width: 150px; }
+  .est { color: var(--muted); font-size: 12px; padding-bottom: 7px; white-space: nowrap; }
+  .out { display: flex; gap: 6px; align-items: end; min-width: 0; }
+  .out .f { flex: 1; min-width: 0; }
+  .run { display: flex; gap: 8px; align-items: center; }
+  .progress { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto auto; gap: 14px; align-items: center; min-height: 36px; }
+  .bar { height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .25s linear; }
+  .result { grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; padding: 6px 10px; border-radius: var(--r); min-width: 0; }
+  .result.ok { background: var(--ok-soft); color: var(--ok); } .result.err { background: var(--err-soft); color: var(--err); }
+  .result.cancel, .result.info { background: var(--surface-2); color: var(--muted); }
+  .result .msg { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .result pre { margin: 0; font: 12px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 7em; overflow: auto; }
+  .result.err .msg { white-space: normal; overflow: visible; }
+
+  /* ---------- Dialogs ---------- */
+  dialog { border: 1px solid var(--line-strong); border-radius: 12px; padding: 0; background: var(--surface); color: var(--ink); box-shadow: 0 20px 60px #0004; }
+  dialog::backdrop { background: #0006; }
+  .dlg-h { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
+  .dlg-h h3 { margin: 0; font-size: 15px; flex: 1; }
+  .dlg-b { padding: 14px 18px; }
+  .dlg-f { padding: 12px 18px; border-top: 1px solid var(--line); display: flex; gap: 10px; align-items: center; }
+  #online { width: min(760px, 94vw); }
+  .search { display: flex; gap: 8px; }
+  .hits { margin-top: 12px; max-height: 46vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+  .hit { display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); cursor: pointer; align-items: center; }
+  .hit:last-child { border-bottom: 0; }
+  .hit:hover { background: var(--surface-2); }
+  .hit.sel { background: var(--accent-soft); }
+  .hit .thumb { width: 52px; height: 52px; border-radius: 4px; background: var(--surface-2); object-fit: cover; display: block; }
+  .hit .t { font-weight: 600; } .hit .m { font-size: 12px; color: var(--muted); }
+  .hit .rt { text-align: right; font-size: 12px; color: var(--muted); display: grid; gap: 4px; justify-items: end; }
+  .apply { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; flex: 1; font-size: 12.5px; }
+  .apply label { display: flex; gap: 5px; align-items: center; }
+  .loading { padding: 26px; text-align: center; color: var(--muted); }
+
+  @media (max-width: 1080px) {
+    .work { grid-template-columns: 290px 1fr; }
+    .book { grid-template-columns: 140px 1fr; } .cover { width: 140px; }
+    footer { grid-template-columns: 1fr auto; } .enc { grid-column: 1 / -1; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="app">Audiobook Creator</span>
+  <span class="crumb" id="crumb"></span>
+  <span class="spacer"></span>
+  <select class="lang" id="lang" data-i18n-aria="language" data-i18n-title="language"><option value="en">English</option><option value="de">Deutsch</option></select>
+  <button class="btn ghost" id="logout" hidden data-i18n="logout">Sign out</button>
+  <span class="mode-tag" id="modeTag">Desktop</span>
+</header>
+
+<div class="work">
+  <!-- ================= Sources ================= -->
+  <aside id="aside">
+    <section class="pane" id="paneProject">
+      <div class="side-h">
+        <div class="sec-h" style="margin:0 0 10px"><h2 data-i18n="sources">Source files</h2></div>
+        <div class="side-actions">
+          <button class="btn" id="addFiles" data-i18n="files" data-i18n-title="shortcutFiles">Files …</button>
+          <button class="btn" id="addFolder" data-i18n="folder">Folder …</button>
+        </div>
+        <div class="sum" id="sum" hidden><span id="sumCount"></span><span class="time" id="sumDur"></span></div>
+      </div>
+      <div class="note" id="mixNote" hidden data-i18n="mixed">Mixed formats – “Copy” is not possible with these.</div>
+      <div class="drop" id="drop" tabindex="0" role="button">
+        <b id="dropTitle">Drag audio files or folders here</b>
+        <span id="dropSub1">MP3, M4A, M4B, FLAC, OGG, Opus, WAV …</span>
+        <span id="dropSub2">Drag to reorder afterwards</span>
+      </div>
+      <div class="filelist" id="files" hidden></div>
+      <div class="side-foot" id="sideFoot" hidden>
+        <span data-i18n="natural">Sorted naturally (2 before 10)</span>
+        <button class="btn ghost" id="clearFiles" data-i18n="removeAll">Remove all</button>
+      </div>
+    </section>
+  </aside>
+
+  <!-- ================= Content ================= -->
+  <main>
+    <div class="sec-h">
+      <h2 data-i18n="book">Book</h2>
+      <span class="spacer"></span>
+      <button class="btn" id="openOnline" data-i18n="online" data-i18n-title="shortcutOnline">Look up online …</button>
+    </div>
+    <section class="book" id="book">
+      <div>
+        <div class="cover" id="cover" tabindex="0" role="button" data-i18n-aria="chooseCover"></div>
+        <div class="cover-foot" id="coverFoot"></div>
+      </div>
+      <div class="meta-grid">
+        <div class="c4"><label class="lbl" for="m_title" data-i18n="title">Title</label><input class="field" id="m_title"></div>
+        <div class="c2"><label class="lbl" for="m_year" data-i18n="year">Year</label><input class="field num" id="m_year" inputmode="numeric"></div>
+        <div class="c3"><label class="lbl" for="m_author" data-i18n="author">Author</label><input class="field" id="m_author"></div>
+        <div class="c3"><label class="lbl" for="m_narr" data-i18n="narrator">Narrator</label><input class="field" id="m_narr"></div>
+        <div class="c3"><label class="lbl" for="m_series" data-i18n="series">Series</label><input class="field" id="m_series"></div>
+        <div class="c3"><label class="lbl" for="m_part" data-i18n="part">Book / of</label>
+          <div class="series"><input class="field num" id="m_part" placeholder="2"><span data-i18n="of">of</span><input class="field num" id="m_total" type="number" min="1" placeholder="–" data-i18n-aria="seriesTotal"></div></div>
+        <div class="c3"><label class="lbl" for="m_genre">Genre</label><input class="field" id="m_genre" placeholder="Audiobook"></div>
+        <div class="c3"><label class="lbl" for="m_asin" data-i18n-title="asinHint">ASIN <span style="opacity:.7">(optional)</span></label><input class="field" id="m_asin"></div>
+        <div class="c6"><label class="lbl" for="m_desc" data-i18n="description">Description</label><textarea class="field" id="m_desc" rows="3"></textarea></div>
+      </div>
+    </section>
+
+    <section class="chapters">
+      <div class="sec-h">
+        <h2 data-i18n="chapters">Chapters</h2>
+        <span class="meta" id="chMeta"></span>
+        <span id="chBadge"></span>
+        <span class="spacer"></span>
+        <button class="btn ghost" id="addCh" data-i18n="addChapter">+ Chapter</button>
+        <div class="menu-wrap">
+          <button class="btn" id="chMenuBtn" aria-haspopup="true" aria-expanded="false" data-i18n="generate">Generate chapters ▾</button>
+          <div class="menu" id="chMenu" hidden>
+            <button data-ch="files"><span data-i18n="byFiles">From source files</span><small data-i18n="byFilesSub">One chapter per file</small></button>
+            <label><input type="checkbox" id="useTags" checked> <span data-i18n="useTags">Titles from file tags</span></label>
+            <button data-ch="media"><span data-i18n="fromFirst">From first file</span><small data-i18n="fromFirstSub">Take over existing chapters (e.g. from an M4B)</small></button>
+            <hr>
+            <button data-ch="paste"><span data-i18n="paste">Paste text / CUE …</span><small data-i18n="pasteSub">“00:12:30 Chapter 1” or a CUE sheet</small></button>
+            <button data-ch="file"><span data-i18n="openFile">Open chapter file …</span><small data-i18n="openFileSub">.cue or .txt</small></button>
+          </div>
+        </div>
+      </div>
+      <div class="paste" id="paste" hidden>
+        <textarea class="field" id="pasteText" rows="5" data-i18n-aria="pasteLabel" data-i18n-placeholder="pastePlaceholder"></textarea>
+        <div class="row"><button class="btn ghost" id="pasteCancel" data-i18n="cancel">Cancel</button><button class="btn primary" id="pasteOk" data-i18n="apply">Apply</button></div>
+      </div>
+      <div id="chWrap"></div>
+    </section>
+  </main>
+</div>
+
+<!-- ================= Footer ================= -->
+<footer id="footer"></footer>
+
+<!-- ================= Choose files on the server (Docker/browser) ================= -->
+<dialog id="srv">
+  <div class="dlg-h"><h3 id="srvTitle"></h3>
+    <button class="btn ghost icon" id="srvClose" data-i18n-aria="close">✕</button></div>
+  <div class="srv-bar" id="srvCrumbs" data-i18n-aria="serverPath"></div>
+  <div class="srv-tools" id="srvTools" hidden></div>
+  <div class="srv-list" id="srvList"></div>
+  <div class="srv-msg" id="srvMsg" role="alert" hidden></div>
+  <div class="dlg-f">
+    <span class="srv-count" id="srvCount"></span>
+    <button class="btn ghost" id="srvCancel" data-i18n="cancel">Cancel</button>
+    <button class="btn primary" id="srvOk" disabled>Add</button>
+  </div>
+</dialog>
+
+<!-- ================= Online lookup ================= -->
+<dialog id="online">
+  <div class="dlg-h"><h3><span data-i18n="onlineTitle">Online lookup</span> <span style="font-weight:400;color:var(--muted)">Audible / Audnexus</span></h3>
+    <button class="btn ghost icon" id="onlineClose" data-i18n-aria="close">✕</button></div>
+  <div class="dlg-b">
+    <div class="search">
+      <input class="field" id="q" data-i18n-placeholder="searchPlaceholder" data-i18n-aria="searchTerm" style="flex:1">
+      <select class="field" id="region" aria-label="Region" style="width:auto"><option>de</option><option>us</option><option>uk</option><option>fr</option><option>it</option><option>es</option><option>ca</option><option>au</option><option>jp</option><option>in</option></select>
+      <button class="btn primary" id="doSearch" data-i18n="search">Search</button>
+    </div>
+    <div id="hits"></div>
+  </div>
+  <div class="dlg-f">
+    <div class="apply"><span data-i18n="applyWhat">Apply:</span>
+      <label><input type="checkbox" id="o_meta" checked> <span data-i18n="metadata">Metadata</span></label>
+      <label><input type="checkbox" id="o_cover" checked> Cover</label>
+      <label><input type="checkbox" id="o_chap" checked> <span data-i18n="chapters">Chapters</span></label>
+      <label data-i18n-title="introHint"><input type="checkbox" id="o_intro"> <span data-i18n="intro">Subtract intro</span></label>
+    </div>
+    <button class="btn primary" id="applyHit" disabled data-i18n="apply">Apply</button>
+  </div>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const TAURI = window.__TAURI__;
+const DESKTOP = !!TAURI;
+
+// ============================================================
+// Languages: English (default and fallback) and German. The choice is stored in localStorage.
+// ============================================================
+const L = {
+  en: {
+    language: 'Language', logout: 'Sign out', sources: 'Source files', files: 'Files …', folder: 'Folder …', shortcutFiles: 'Ctrl+O', shortcutOnline: 'Ctrl+F',
+    mixed: 'Mixed formats – “Copy” is not possible with these.', natural: 'Sorted naturally (2 before 10)', removeAll: 'Remove all',
+    book: 'Book', online: 'Look up online …', chooseCover: 'Choose cover', title: 'Title', year: 'Year', author: 'Author', narrator: 'Narrator', series: 'Series',
+    part: 'Book / of', of: 'of', seriesTotal: 'Number of books in the series', asinHint: 'Audible ASIN, filled in by the online lookup', description: 'Description',
+    chapters: 'Chapters', addChapter: '+ Chapter', generate: 'Generate chapters ▾', byFiles: 'From source files', byFilesSub: 'One chapter per file', useTags: 'Titles from file tags',
+    fromFirst: 'From first file', fromFirstSub: 'Take over existing chapters (e.g. from an M4B)', paste: 'Paste text / CUE …', pasteSub: '“00:12:30 Chapter 1” or a CUE sheet',
+    openFile: 'Open chapter file …', openFileSub: '.cue or .txt', pasteLabel: 'Chapters as text or CUE sheet', pastePlaceholder: '00:00:00 Prologue\n00:12:30 Chapter 1\n\nor paste a CUE sheet',
+    cancel: 'Cancel', apply: 'Apply', close: 'Close', serverPath: 'Path on the server', onlineTitle: 'Online lookup', searchPlaceholder: 'Title, author or ASIN', searchTerm: 'Search term',
+    search: 'Search', applyWhat: 'Apply:', metadata: 'Metadata', cover: 'Cover', introHint: 'Audible files start with an intro (about 4 s). If yours have none, subtract it here.', intro: 'Subtract intro',
+    sessionExpired: 'Session expired, please sign in again', logoutRunning: 'A conversion is still running. Signing out will cancel it.\n\nSign out anyway?', yesCancel: 'Yes, cancel', noContinue: 'No, continue',
+    noAudio: 'No audio files found', defaultName: 'Audiobook', nFiles: n => `${n} file${n === 1 ? '' : 's'}`, drag: 'Drag to reorder', up: 'Move up', down: 'Move down', remove: 'Remove',
+    srvFiles: 'Choose files on the server', srvFolder: 'Choose a folder on the server', srvImage: 'Choose a cover on the server', srvChapters: 'Choose a chapter file on the server',
+    add: 'Add', addFolderBtn: 'Add folder', select: 'Select', import: 'Import', kindImage: 'IMG', kindChapters: 'CH',
+    nSelected: n => `${n} file${n === 1 ? '' : 's'} selected`, nothingSelected: 'Nothing selected', allAudio: n => `All audio files in this folder (${n})`, alreadyIn: n => `${n} already in project`,
+    folderInfo: (a, d, ok) => `This folder: ${a} audio file${a === 1 ? '' : 's'}, ${d} subfolder${d === 1 ? '' : 's'}. “${ok}” takes all audio files including subfolders.`,
+    inProject: 'in project', emptyFolder: 'There is nothing suitable in this folder.', reading: 'Reading …',
+    dropTitle: 'Drag audio files or folders here', dropTitleServer: 'Add audio files from the server', dropFormats: 'MP3, M4A, M4B, FLAC, OGG, Opus, WAV …', dropClick: 'Click to choose · ', dropReorder: 'Drag to reorder afterwards',
+    image: 'Image', removeCover: 'Remove cover', coverDrag: 'Drag an image here<br>or click', coverServer: 'Choose an image<br>on the server (click)',
+    chBeyond: 'Chapter is beyond the end', chNotZero: 'First chapter does not start at 0', nChapters: n => `${n} chapter${n === 1 ? '' : 's'}`, noChapters: 'No chapters yet.',
+    start: 'Start', length: 'Length', startOf: n => `Start of chapter ${n}`, titleOf: n => `Title of chapter ${n}`, deleteChapter: 'Delete chapter', deleteChapterN: n => `Delete chapter ${n}`,
+    chapterWord: 'Chapter', chapterFilter: 'Chapters', addFirst: 'Add files first',
+    searching: 'Searching …', noHits: 'No results', fits: 'Runtime matches', filesDiff: d => `Files ${d}`, speaker: 'Narrator', loading: 'Loading …',
+    noAudnexus: 'no chapters at Audnexus', longer: d => `Files are longer than online (${d}) – check chapter times`, shorter: d => `Files are shorter than online (${d}) – check chapter times`, applied: 'Applied: ',
+    done: 'Done', error: 'Error', cancelled: 'Cancelled', noFile: 'No file was written.', elapsed: 'elapsed', left: d => `about ${d} left`,
+    codec: 'Codec', noApple: 'Opus (no Apple Books)', copy: 'Copy (no re-encoding)', bitrate: 'Bitrate', channels: 'Channels', asSource: 'as source', sampleRate: 'Sample rate',
+    estimate: 'Estimated file size (duration × bitrate ÷ 8)', output: 'Output', outPlaceholder: '/path/to/Book.m4b', saveAs: 'Save as …', create: 'Create audiobook', shortcutCreate: 'Ctrl+Enter', m4bFilter: 'M4B audiobook',
+    unknownError: 'Unknown error', noSources: 'No source files', noOutput: 'No output path', confirmCancel: 'Cancel the conversion? The half-finished file is discarded.', nChannels: n => `${n} channels`,
+  },
+  de: {
+    language: 'Sprache', logout: 'Abmelden', sources: 'Quelldateien', files: 'Dateien …', folder: 'Ordner …', shortcutFiles: 'Strg+O', shortcutOnline: 'Strg+F',
+    mixed: 'Gemischte Formate – „Kopieren“ ist dafür nicht möglich.', natural: 'Natürlich sortiert (2 vor 10)', removeAll: 'Alle entfernen',
+    book: 'Buch', online: 'Online abgleichen …', chooseCover: 'Cover wählen', title: 'Titel', year: 'Jahr', author: 'Autor', narrator: 'Erzähler', series: 'Serie',
+    part: 'Band / von', of: 'von', seriesTotal: 'Gesamtzahl der Bände', asinHint: 'Audible-ASIN, wird vom Online-Abgleich gefüllt', description: 'Beschreibung',
+    chapters: 'Kapitel', addChapter: '+ Kapitel', generate: 'Kapitel erzeugen ▾', byFiles: 'Nach Quelldateien', byFilesSub: 'Ein Kapitel pro Datei', useTags: 'Titel aus Datei-Tags',
+    fromFirst: 'Aus erster Datei', fromFirstSub: 'Vorhandene Kapitel (z. B. aus M4B) übernehmen', paste: 'Text / CUE einfügen …', pasteSub: '„00:12:30 Kapitel 1“ oder CUE-Sheet',
+    openFile: 'Kapitel-Datei öffnen …', openFileSub: '.cue oder .txt', pasteLabel: 'Kapitel als Text oder CUE-Sheet', pastePlaceholder: '00:00:00 Prolog\n00:12:30 Kapitel 1\n\noder ein CUE-Sheet einfügen',
+    cancel: 'Abbrechen', apply: 'Übernehmen', close: 'Schließen', serverPath: 'Pfad auf dem Server', onlineTitle: 'Online-Abgleich', searchPlaceholder: 'Titel, Autor oder ASIN', searchTerm: 'Suchbegriff',
+    search: 'Suchen', applyWhat: 'Übernehmen:', metadata: 'Metadaten', cover: 'Cover', introHint: 'Audible-Dateien beginnen mit einem Intro (ca. 4 s). Haben deine Dateien keins, hier abziehen.', intro: 'Intro abziehen',
+    sessionExpired: 'Sitzung abgelaufen, bitte neu anmelden', logoutRunning: 'Es läuft noch eine Konvertierung. Beim Abmelden wird sie abgebrochen.\n\nTrotzdem abmelden?', yesCancel: 'Ja, abbrechen', noContinue: 'Nein, weiter',
+    noAudio: 'Keine Audiodateien gefunden', defaultName: 'Hörbuch', nFiles: n => `${n} Datei${n === 1 ? '' : 'en'}`, drag: 'Ziehen zum Sortieren', up: 'Nach oben', down: 'Nach unten', remove: 'Entfernen',
+    srvFiles: 'Dateien vom Server wählen', srvFolder: 'Ordner vom Server wählen', srvImage: 'Cover vom Server wählen', srvChapters: 'Kapitel-Datei vom Server wählen',
+    add: 'Hinzufügen', addFolderBtn: 'Ordner hinzufügen', select: 'Auswählen', import: 'Importieren', kindImage: 'BILD', kindChapters: 'KAP',
+    nSelected: n => `${n} Datei${n === 1 ? '' : 'en'} ausgewählt`, nothingSelected: 'Nichts ausgewählt', allAudio: n => `Alle Audiodateien in diesem Ordner (${n})`, alreadyIn: n => `${n} schon im Projekt`,
+    folderInfo: (a, d, ok) => `Dieser Ordner: ${a} Audiodatei${a === 1 ? '' : 'en'}, ${d} Unterordner. „${ok}“ übernimmt alle Audiodateien inklusive Unterordner.`,
+    inProject: 'im Projekt', emptyFolder: 'In diesem Ordner gibt es nichts Passendes.', reading: 'Lese …',
+    dropTitle: 'Audiodateien oder Ordner hierher ziehen', dropTitleServer: 'Audiodateien vom Server hinzufügen', dropFormats: 'MP3, M4A, M4B, FLAC, OGG, Opus, WAV …', dropClick: 'Klicken zum Auswählen · ', dropReorder: 'Reihenfolge danach per Ziehen ändern',
+    image: 'Bild', removeCover: 'Cover entfernen', coverDrag: 'Bild hierher ziehen<br>oder klicken', coverServer: 'Bild vom Server<br>wählen (klicken)',
+    chBeyond: 'Kapitel liegt hinter dem Ende', chNotZero: 'Erstes Kapitel beginnt nicht bei 0', nChapters: n => `${n} Kapitel`, noChapters: 'Noch keine Kapitel.',
+    start: 'Start', length: 'Länge', startOf: n => `Start Kapitel ${n}`, titleOf: n => `Titel Kapitel ${n}`, deleteChapter: 'Kapitel löschen', deleteChapterN: n => `Kapitel ${n} löschen`,
+    chapterWord: 'Kapitel', chapterFilter: 'Kapitel', addFirst: 'Zuerst Dateien hinzufügen',
+    searching: 'Suche …', noHits: 'Keine Treffer', fits: 'Laufzeit passt', filesDiff: d => `Dateien ${d}`, speaker: 'Sprecher', loading: 'Lade …',
+    noAudnexus: 'keine Kapitel bei Audnexus', longer: d => `Dateien länger als online (${d}) – Kapitelzeiten prüfen`, shorter: d => `Dateien kürzer als online (${d}) – Kapitelzeiten prüfen`, applied: 'Übernommen: ',
+    done: 'Fertig', error: 'Fehler', cancelled: 'Abgebrochen', noFile: 'Es wurde keine Datei geschrieben.', elapsed: 'vergangen', left: d => `noch ca. ${d}`,
+    codec: 'Codec', noApple: 'Opus (kein Apple Books)', copy: 'Kopieren (ohne Neukodierung)', bitrate: 'Bitrate', channels: 'Kanäle', asSource: 'wie Quelle', sampleRate: 'Samplerate',
+    estimate: 'Geschätzte Dateigröße (Dauer × Bitrate ÷ 8)', output: 'Ausgabe', outPlaceholder: '/pfad/zum/Buch.m4b', saveAs: 'Speichern unter …', create: 'Hörbuch erstellen', shortcutCreate: 'Strg+Enter', m4bFilter: 'M4B-Hörbuch',
+    unknownError: 'Unbekannter Fehler', noSources: 'Keine Quelldateien', noOutput: 'Kein Ausgabepfad', confirmCancel: 'Vorgang abbrechen? Die halb fertige Datei wird verworfen.', nChannels: n => `${n} Kanäle`,
+  },
+};
+const LANG_KEY = 'abcLang';
+let lang = (() => {
+  try { const s = localStorage.getItem(LANG_KEY); if (L[s]) return s; } catch (e) {}
+  return /^de\b/i.test(navigator.language || '') ? 'de' : 'en';
+})();
+const t = (key, ...a) => { const v = L[lang][key] ?? L.en[key] ?? key; return typeof v === 'function' ? v(...a) : v; };
+
+// The program logic reports errors in English; for German they are translated here (patterns also match inside longer error chains).
+const DE_ERRORS = [
+  [/Path is outside of /, 'Pfad liegt außerhalb von '], [/Invalid parameters: /, 'Ungültige Parameter: '], [/Unknown command /, 'Unbekannter Befehl '], [/Neither content nor path given/, 'Weder Inhalt noch Pfad angegeben'],
+  [/Unknown import type /, 'Unbekannte Importart '], [/No chapters found$/, 'Keine Kapitel gefunden'], [/Not an image$/, 'Kein Bild'], [/Image is larger than 20 MB/, 'Bild ist größer als 20 MB'],
+  [/A job is already running for this output file/, 'Für diese Ausgabedatei läuft bereits ein Vorgang'], [/Unknown job /, 'Unbekannter Job '], [/No source files/, 'Keine Quelldateien'],
+  [/Copy mode needs source files with the same codec, sample rate and channel count/, 'Copy-Modus braucht Quelldateien mit gleichem Codec, Samplerate und Kanalzahl'],
+  [/Copy mode supports only AAC and Opus sources \(source: /, 'Copy-Modus unterstützt nur AAC- und Opus-Quellen (Quelle: '], [/Cover must be JPG or PNG/, 'Cover muss JPG oder PNG sein'],
+  [/Cannot read the tags of the created file/, 'Tags der erzeugten Datei nicht lesbar'], [/No output path/, 'Kein Ausgabepfad'], [/Output folder does not exist: /, 'Ausgabeordner existiert nicht: '],
+  [/Could not start ffmpeg/, 'ffmpeg konnte nicht gestartet werden'], [/Could not start ffprobe/, 'ffprobe konnte nicht gestartet werden'], [/ffmpeg failed:/, 'ffmpeg fehlgeschlagen:'], [/ffprobe failed for /, 'ffprobe fehlgeschlagen für '],
+  [/No audio track in /, 'Keine Audiospur in '], [/Could not create /, 'Konnte nicht angelegt werden: '], [/Online request failed: /, 'Online-Abfrage fehlgeschlagen: '], [/Unknown region /, 'Unbekannte Region '],
+  [/Empty search term/, 'Leerer Suchbegriff'], [/Invalid ASIN/, 'Ungültige ASIN'], [/Response without ASIN/, 'Antwort ohne ASIN'], [/Not found at Audnexus \(try another region\)/, 'Bei Audnexus nicht gefunden (evtl. andere Region wählen)'],
+  [/Cover URL not allowed/, 'Cover-URL nicht erlaubt'], [/Cover download failed: /, 'Cover-Download fehlgeschlagen: '], [/Cover download is empty/, 'Cover-Download leer'], [/Not signed in or session expired/, 'Nicht angemeldet oder Sitzung abgelaufen'],
+];
+const errText = m => lang === 'de' ? DE_ERRORS.reduce((s, [re, de]) => s.replace(re, de), String(m)) : String(m);
+
+/** Fills the fixed texts of the page (elements with data-i18n…). */
+function applyStatic() {
+  document.documentElement.lang = lang;
+  for (const [attr, set] of [['data-i18n', (e, v) => e.textContent = v], ['data-i18n-title', (e, v) => e.title = v],
+    ['data-i18n-placeholder', (e, v) => e.placeholder = v], ['data-i18n-aria', (e, v) => e.setAttribute('aria-label', v)]])
+    document.querySelectorAll(`[${attr}]`).forEach(e => set(e, t(e.getAttribute(attr))));
+  $('dropTitle').textContent = t(DESKTOP ? 'dropTitle' : 'dropTitleServer');
+  $('dropSub1').textContent = (DESKTOP ? '' : t('dropClick')) + t('dropFormats');
+  $('dropSub2').textContent = t('dropReorder');
+  $('lang').value = lang;
+}
+
+// ============================================================
+// Bridge to the program logic: desktop (Tauri) by command, Docker/browser over HTTP.
+// ============================================================
+const call = async (cmd, args = {}) => {
+  if (TAURI) {
+    try { return await TAURI.core.invoke('api', { cmd, args }); }
+    catch (e) { throw new Error(errText(typeof e === 'string' ? e : (e && e.message) || JSON.stringify(e))); }
+  }
+  const r = await fetch('/api/' + cmd, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(args) });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { location.reload(); throw new Error(t('sessionExpired')); } // shows the login page
+  if (!r.ok) throw new Error(errText(j.error || r.statusText));
+  return j;
+};
+// Sign out (only if the server has access protection enabled)
+if (window.ABC_AUTH) {
+  $('logout').hidden = false;
+  $('logout').onclick = async () => {
+    if (busy() && !confirm(t('logoutRunning'))) return;
+    await fetch('/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });   // the server cancels running conversions
+    try { sessionStorage.removeItem('abcJob'); } catch (e) {}
+    location.reload();
+  };
+}
+const ask = msg => TAURI
+  ? TAURI.dialog.ask(msg, { title: 'Audiobook Creator', kind: 'warning', okLabel: t('yesCancel'), cancelLabel: t('noContinue') })
+  : Promise.resolve(confirm(msg));
+
+// ============================================================
+// State and helpers
+// ============================================================
+let files = [], chapters = [], cover = null, cwd = '';
+let output = '';
+const cfg = { codec: 'aac', br: 64, ch: '', sr: '' };
+let enc = null;          // null | { state: 'running', p, t0, id }
+let note = null;         // result line in the footer: { kind: ok|err|cancel|info, text }
+
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const base = p => p.split(/[\\/]/).pop();
+const stem = p => base(p).replace(/\.[^.]+$/, '');
+const total = () => files.reduce((s, f) => s + f.duration, 0);
+const pad = (n, l = 2) => String(n).padStart(l, '0');
+const fmt = s => { s = Math.max(0, Math.round(s)); return `${pad(Math.floor(s/3600))}:${pad(Math.floor(s/60)%60)}:${pad(s%60)}`; };
+// Chapter start: fractions of a second (e.g. from Audnexus) stay visible so that editing loses nothing.
+const fmtStart = s => { const ms = Math.round(s * 1000), whole = Math.floor(ms / 1000); return fmt(whole) + (ms % 1000 ? '.' + pad(ms % 1000, 3) : ''); };
+const parse = x => { const p = x.trim().replace(',', '.').split(':').map(Number); if (!p.length || p.length > 3 || p.some(isNaN)) return null; return p.reduce((a, v) => a * 60 + v, 0); };
+const natural = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+const AUDIO_EXT = ['mp3','m4a','m4b','mp4','aac','flac','ogg','opus','wav','wma'];
+const IMAGE_EXT = ['jpg','jpeg','png'];
+const extOf = p => { const m = /\.([^.\\/]+)$/.exec(p); return m ? m[1].toLowerCase() : ''; };
+const khz = n => (Math.round(n / 100) / 10).toLocaleString(lang);
+const chanLabel = n => n === 1 ? 'Mono' : n === 2 ? 'Stereo' : t('nChannels', n);
+const busy = () => !!(enc && enc.state === 'running');
+
+/** All errors end up as a red line above the footer. */
+const fail = e => { note = { kind: 'err', text: (e && e.message) || String(e) }; renderFooter(); };
+const info = text => { note = { kind: 'info', text }; renderFooter(); };
+const guard = f => async (...a) => { try { await f(...a); } catch (e) { fail(e); } };
+
+// ============================================================
+// Header
+// ============================================================
+function renderCrumb() {
+  const name = $('m_title').value.trim();
+  $('crumb').textContent = name ? `· ${name}${files.length ? ' · ' + fmt(total()) : ''}` : (files.length ? `· ${fmt(total())}` : '');
+}
+$('modeTag').textContent = DESKTOP ? 'Desktop' : 'Docker · Browser';
+$('m_title').addEventListener('input', renderCrumb);
+
+// ============================================================
+// Sources (sidebar)
+// ============================================================
+// Title suggestion: a single file -> its name, a folder -> its name, several files -> the name of their folder
+const guessTitle = paths => {
+  if (paths.length === 1) return AUDIO_EXT.includes(extOf(paths[0])) ? stem(paths[0]) : base(paths[0]);
+  return base(paths[0].replace(/[\\/][^\\/]*$/, ''));
+};
+async function addFiles(paths) {
+  const r = await call('probe', { paths });
+  if (!r.length) throw new Error(t('noAudio'));
+  files.push(...r);
+  if (!$('m_title').value && files.length) $('m_title').value = guessTitle(paths);
+  if (!output) {
+    const first = files[0].path, i = Math.max(first.lastIndexOf('/'), first.lastIndexOf('\\'));
+    output = (i >= 0 ? first.slice(0, i + 1) : cwd + '/') + ($('m_title').value.trim() || t('defaultName')) + '.m4b';
+  }
+  renderFiles();
+}
+
+function renderFiles() {
+  const has = files.length > 0;
+  $('drop').hidden = has; $('files').hidden = !has; $('sideFoot').hidden = !has; $('sum').hidden = !has;
+  $('sumCount').textContent = t('nFiles', files.length);
+  $('sumDur').textContent = fmt(total());
+  $('mixNote').hidden = new Set(files.map(f => `${f.codec}|${f.sample_rate}|${f.channels}`)).size < 2;
+  // Identical file names (e.g. 01.mp3 in CD1 and CD2): also show the folder in the second line
+  const names = files.map(f => base(f.path)), dup = new Set(names.filter((n, i) => names.indexOf(n) !== i));
+  const folder = f => base(f.path.replace(/[\\/][^\\/]*$/, ''));
+  $('files').innerHTML = files.map((f, i) => `
+    <div class="file" title="${esc(f.path)}" draggable="true" data-i="${i}" tabindex="0">
+      <span class="grip" title="${t('drag')}">⋮⋮</span><span class="idx num">${i + 1}</span>
+      <span class="name" title="${esc(f.path)}">${esc(base(f.path))}</span><span class="dur time">${fmt(f.duration)}</span>
+      <span></span><span></span><span class="sub">${dup.has(base(f.path)) ? esc(folder(f)) + ' · ' : ''}${esc(f.codec)} · ${chanLabel(f.channels)} · ${khz(f.sample_rate)} kHz${f.bitrate ? ' · ' + Math.round(f.bitrate / 1000) + 'k' : ''}</span>
+      <span class="ops"><button class="btn ghost icon" data-a="up" title="${t('up')}" aria-label="${t('up')}">↑</button><button class="btn ghost icon" data-a="down" title="${t('down')}" aria-label="${t('down')}">↓</button><button class="btn ghost icon" data-a="del" title="${t('remove')}" aria-label="${t('remove')}">✕</button></span>
+    </div>`).join('');
+  renderCrumb(); renderChapters(); renderFooter();
+}
+
+$('files').onclick = e => {
+  const row = e.target.closest('.file'); if (!row) return;
+  const b = e.target.closest('button'), i = +row.dataset.i;
+  if (!b) { document.querySelectorAll('.file.sel').forEach(x => x.classList.remove('sel')); row.classList.add('sel'); return; }
+  if (b.dataset.a === 'del') files.splice(i, 1);
+  else { const j = b.dataset.a === 'up' ? i - 1 : i + 1; if (j < 0 || j >= files.length) return; [files[i], files[j]] = [files[j], files[i]]; }
+  renderFiles();
+  // Focus stays on the moved file so that ↑/↓ can be used repeatedly from the keyboard.
+  if (b.dataset.a !== 'del') {
+    const n = b.dataset.a === 'up' ? i - 1 : i + 1;
+    const nb = $('files').querySelector(`.file[data-i="${n}"] [data-a="${b.dataset.a}"]`);
+    if (nb) nb.focus();
+  }
+};
+
+// Sorting by drag & drop (insert marker as an accent line above the target)
+let dragFrom = null;
+const clearMarks = () => document.querySelectorAll('.drop-above,.drop-below,.dragging').forEach(x => x.classList.remove('drop-above', 'drop-below', 'dragging'));
+$('files').addEventListener('dragstart', e => {
+  const r = e.target.closest('.file'); if (!r || busy()) return e.preventDefault();
+  dragFrom = +r.dataset.i; r.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(dragFrom));
+});
+$('files').addEventListener('dragover', e => {
+  if (dragFrom == null) return;
+  e.preventDefault();
+  document.querySelectorAll('.drop-above,.drop-below').forEach(x => x.classList.remove('drop-above', 'drop-below'));
+  const r = e.target.closest('.file');
+  if (r) r.classList.add('drop-above');
+  else { const last = $('files').querySelector('.file:last-child'); if (last) last.classList.add('drop-below'); }
+});
+$('files').addEventListener('drop', e => {
+  if (dragFrom == null) return;
+  e.preventDefault();
+  const r = e.target.closest('.file');
+  let to = r ? +r.dataset.i : files.length;            // insert before the target or at the end
+  const from = dragFrom; dragFrom = null; clearMarks();
+  if (to > from) to--;
+  if (to === from) return;
+  const [f] = files.splice(from, 1); files.splice(to, 0, f);
+  renderFiles();
+});
+$('files').addEventListener('dragend', () => { dragFrom = null; clearMarks(); });
+
+$('clearFiles').onclick = () => { files = []; renderFiles(); };
+
+// ---- Picker dialog for files on the server (Docker/browser only; the desktop uses the native dialogs).
+// Four modes: files (multiple selection), folder, cover image, chapter file. “Add” reads them and closes the dialog – the list is up to date at once.
+const kindLabel = k => ({ dir: 'DIR', audio: 'AUDIO', image: t('kindImage'), chapters: t('kindChapters') })[k] ?? '';
+const SRV_MODES = {
+  files:    { title: 'srvFiles',    ok: 'add',          show: ['dir', 'audio'],    multi: true },
+  folder:   { title: 'srvFolder',   ok: 'addFolderBtn', show: ['dir', 'audio'],    multi: false },
+  image:    { title: 'srvImage',    ok: 'select',       show: ['dir', 'image'],    multi: false },
+  chapters: { title: 'srvChapters', ok: 'import',       show: ['dir', 'chapters'], multi: false },
+};
+let srv = null, srvRoot = null, srvDir = null;     // current dialog, server root, last visited folder
+
+function setSrvMsg(text) { $('srvMsg').hidden = !text; $('srvMsg').textContent = text || ''; }
+async function openServerPicker(mode, onConfirm) {
+  srv = { mode, onConfirm, sel: new Set(), path: '', entries: [], busy: false };
+  $('srvTitle').textContent = t(SRV_MODES[mode].title); $('srvOk').textContent = t(SRV_MODES[mode].ok);
+  setSrvMsg('');
+  if (!$('srv').open) $('srv').showModal();
+  // Files/folder: continue where you were last. Cover and chapter file are usually next to the project's audio files.
+  const near = (mode === 'image' || mode === 'chapters') && files.length ? files[0].path.replace(/\/[^/]*$/, '') : '';
+  try { await srvBrowse(near || srvDir || undefined); }
+  catch (e) {
+    try { if (!srvDir && !near) throw e; srvDir = null; await srvBrowse(undefined); }   // remembered folder no longer exists
+    catch (e2) { $('srvList').innerHTML = ''; setSrvMsg(e2.message); }
+  }
+}
+async function srvBrowse(path) {
+  const r = await call('browse', { path });
+  if (!path && srvRoot === null) srvRoot = r.path;      // the call without a path returns the root (ABC_ROOT)
+  srv.path = srvDir = cwd = r.path; srv.entries = r.entries;
+  renderServer();
+}
+function updateSrvFooter() {
+  const n = srv.sel.size;
+  $('srvCount').textContent = srv.mode === 'files' ? (n ? t('nSelected', n) : t('nothingSelected'))
+    : srv.mode === 'folder' ? srv.path : (n ? base([...srv.sel][0]) : t('nothingSelected'));
+  $('srvOk').disabled = srv.busy || (srv.mode === 'folder' ? !srv.entries.some(e => e.kind === 'dir' || e.kind === 'audio') : n === 0);
+}
+function renderServer() {
+  const m = SRV_MODES[srv.mode], inProj = new Set(files.map(f => f.path));
+  // Path as breadcrumbs; there is nothing to click above the root (ABC_ROOT)
+  const root = srvRoot && (srv.path === srvRoot || srv.path.startsWith(srvRoot + '/')) ? srvRoot : '';
+  const crumbs = [{ label: root || '/', path: root || '/' }];
+  let acc = root; srv.path.slice(root.length).split('/').filter(Boolean).forEach(seg => { acc += '/' + seg; crumbs.push({ label: seg, path: acc }); });
+  $('srvCrumbs').innerHTML = crumbs.map((c, i) => i === crumbs.length - 1 ? `<span class="crumb-btn cur">${esc(c.label)}</span>`
+    : `<button class="crumb-btn" data-p="${esc(c.path)}">${esc(c.label)}</button><span class="srv-sep">/</span>`).join('');
+  const shown = srv.entries.filter(e => m.show.includes(e.kind));
+  const audio = shown.filter(e => e.kind === 'audio'), usable = audio.filter(e => !inProj.has(e.path));
+  if (srv.mode === 'files') {
+    const allSel = usable.length > 0 && usable.every(e => srv.sel.has(e.path));
+    $('srvTools').hidden = !audio.length;
+    $('srvTools').innerHTML = `<label><input type="checkbox" id="srvAll" ${allSel ? 'checked' : ''} ${usable.length ? '' : 'disabled'}> ${t('allAudio', usable.length)}</label>`
+      + (audio.length > usable.length ? `<span>${t('alreadyIn', audio.length - usable.length)}</span>` : '');
+  } else if (srv.mode === 'folder') {
+    const dirs = shown.filter(e => e.kind === 'dir').length;
+    $('srvTools').hidden = false;
+    $('srvTools').textContent = t('folderInfo', audio.length, dirs, t(m.ok));
+  } else $('srvTools').hidden = true;
+  $('srvList').innerHTML = shown.length ? shown.map(e => {
+    const isDir = e.kind === 'dir', used = e.kind === 'audio' && inProj.has(e.path), on = srv.sel.has(e.path);
+    const lead = srv.mode === 'files' && e.kind === 'audio' ? `<input type="checkbox" tabindex="-1" aria-label="${esc(e.name)}" ${on ? 'checked' : ''} ${used ? 'disabled' : ''}>` : '';
+    const dim = used || (srv.mode === 'folder' && !isDir);
+    return `<div class="sentry${on ? ' sel' : ''}${dim ? ' dim' : ''}" data-i="${srv.entries.indexOf(e)}" tabindex="0"><span>${lead}</span><span class="kind k-${esc(e.kind)}">${kindLabel(e.kind)}</span>`
+      + `<span class="name" title="${esc(e.name)}">${esc(e.name)}</span><span class="go">${isDir ? '→' : used ? t('inProject') : ''}</span></div>`;
+  }).join('') : `<div class="loading">${t('emptyFolder')}</div>`;
+  updateSrvFooter();
+}
+const srvOpen = path => srvBrowse(path).then(() => setSrvMsg(''), e => setSrvMsg(e.message));
+function srvRow(e) {
+  const row = e.target.closest('.sentry'); if (!row || !srv) return;
+  const ent = srv.entries[+row.dataset.i], idx = row.dataset.i;
+  if (ent.kind === 'dir') return srvOpen(ent.path);
+  if (row.classList.contains('dim')) return;
+  if (SRV_MODES[srv.mode].multi) { srv.sel.has(ent.path) ? srv.sel.delete(ent.path) : srv.sel.add(ent.path); }
+  else srv.sel = new Set([ent.path]);
+  setSrvMsg(''); renderServer();
+  const again = $('srvList').querySelector(`.sentry[data-i="${idx}"]`); if (again) again.focus();
+  if (e.type === 'dblclick' && !SRV_MODES[srv.mode].multi) srvConfirm();
+}
+async function srvConfirm() {
+  if (!srv || srv.busy || $('srvOk').disabled) return;
+  const s = srv, picked = s.mode === 'folder' ? [s.path] : [...s.sel].sort(natural);
+  s.busy = true; setSrvMsg(''); $('srvOk').textContent = t('reading'); $('srvOk').disabled = true;
+  try { await s.onConfirm(picked); if ($('srv').open) $('srv').close(); }
+  catch (e) { setSrvMsg((e && e.message) || String(e)); }      // errors stay in the dialog, the selection is kept
+  finally { s.busy = false; $('srvOk').textContent = t(SRV_MODES[s.mode].ok); if (srv === s) updateSrvFooter(); }
+}
+$('srvCrumbs').onclick = e => { const b = e.target.closest('button[data-p]'); if (b) srvOpen(b.dataset.p); };
+$('srvTools').onchange = e => {
+  if (!e.target.matches('#srvAll') || !srv) return;
+  const inProj = new Set(files.map(f => f.path));
+  srv.entries.filter(x => x.kind === 'audio' && !inProj.has(x.path)).forEach(x => e.target.checked ? srv.sel.add(x.path) : srv.sel.delete(x.path));
+  renderServer();
+};
+$('srvList').addEventListener('click', srvRow);
+$('srvList').addEventListener('dblclick', e => { if (srv && !SRV_MODES[srv.mode].multi && !e.target.closest('.sentry.dim')) srvRow(e); });
+$('srvList').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); srvRow(e); } });
+$('srvOk').onclick = srvConfirm;
+$('srvClose').onclick = $('srvCancel').onclick = () => $('srv').close();
+
+// Desktop: native dialogs. Docker/browser: the picker dialog for files on the server.
+const pickFiles = guard(async () => {
+  if (!DESKTOP) return openServerPicker('files', paths => addFiles(paths));
+  const r = await TAURI.dialog.open({ multiple: true, filters: [{ name: 'Audio', extensions: AUDIO_EXT }] });
+  if (r && r.length) await addFiles([].concat(r).sort(natural));
+});
+const pickFolder = guard(async () => {
+  if (!DESKTOP) return openServerPicker('folder', paths => addFiles(paths));
+  const r = await TAURI.dialog.open({ directory: true }); if (r) await addFiles([r]);
+});
+$('addFiles').onclick = pickFiles; $('addFolder').onclick = pickFolder;
+$('drop').onclick = pickFiles;
+$('drop').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickFiles(); } };
+
+// ============================================================
+// Cover
+// ============================================================
+const NOCOVER_FOOT = 'JPG / PNG';
+let coverUrl = '';
+function renderCover(dataUrl = coverUrl) {
+  coverUrl = dataUrl;
+  const c = $('cover'), on = !!cover;
+  c.classList.toggle('has', on);
+  c.innerHTML = on ? `<img alt="Cover" src="${esc(dataUrl)}"><button class="x" title="${t('removeCover')}" aria-label="${t('removeCover')}">✕</button>`
+                   : `<span><b style="color:var(--ink)">Cover</b><br>${t(DESKTOP ? 'coverDrag' : 'coverServer')}</span>`;
+  $('coverFoot').textContent = on ? base(cover) : NOCOVER_FOOT;
+}
+async function setCover(p) { const r = await call('cover_data', { path: p }); cover = p; renderCover(r.data_url); }
+$('cover').onclick = guard(async e => {
+  if (e.target.closest('.x')) { cover = null; return renderCover(); }
+  if (cover) return;
+  if (!DESKTOP) return openServerPicker('image', p => setCover(p[0]));
+  const r = await TAURI.dialog.open({ filters: [{ name: t('image'), extensions: IMAGE_EXT }] });
+  if (r) await setCover(r);
+});
+$('cover').onkeydown = e => { if (e.key === 'Enter' && !cover) $('cover').click(); };
+
+// ============================================================
+// Chapters
+// ============================================================
+function validation() {
+  const T = total();
+  if (!chapters.length) return { kind: '', text: '' };
+  if (T > 0 && chapters.some(c => c.start >= T)) return { kind: 'err', text: t('chBeyond') };
+  if (chapters[0].start > 0) return { kind: 'warn', text: t('chNotZero') };
+  return { kind: '', text: '' };
+}
+function updateValidation() {
+  const v = validation(), T = total();
+  $('chBadge').innerHTML = v.kind ? `<span class="badge ${v.kind}">${esc(v.text)}</span>` : '';
+  document.querySelectorAll('#chWrap tbody tr').forEach((tr, i) => tr.classList.toggle('bad', T > 0 && !!chapters[i] && chapters[i].start >= T));
+}
+function renderChapters() {
+  const T = total(), chs = chapters;
+  $('chMeta').textContent = chs.length ? t('nChapters', chs.length) : '';
+  if (!chs.length) {
+    $('chBadge').innerHTML = '';
+    $('chWrap').innerHTML = `<div class="empty">${t('noChapters')}<div class="row">
+      <button class="btn" data-ch="files" ${files.length ? '' : 'disabled'}>${t('byFiles')}</button>
+      <button class="btn" data-ch="paste">${t('paste')}</button>
+      <button class="btn" data-ch="online">${t('online')}</button></div></div>`;
+    return;
+  }
+  $('chWrap').innerHTML = `<table class="tbl"><thead><tr><th style="text-align:right">#</th><th>${t('start')}</th><th>${t('title')}</th><th style="text-align:right">${t('length')}</th><th></th></tr></thead><tbody>${
+    chs.map((c, i) => { const end = i + 1 < chs.length ? chs[i + 1].start : T;
+      return `<tr><td class="n num">${i + 1}</td><td class="s"><input class="time" data-f="start" data-i="${i}" value="${fmtStart(c.start)}" aria-label="${t('startOf', i + 1)}" spellcheck="false"></td>
+      <td><input data-f="title" data-i="${i}" value="${esc(c.title)}" aria-label="${t('titleOf', i + 1)}"></td><td class="l time">${T ? fmt(Math.max(0, end - c.start)) : '–'}</td>
+      <td class="d"><button class="btn ghost icon" data-i="${i}" title="${t('deleteChapter')}" aria-label="${t('deleteChapterN', i + 1)}">✕</button></td></tr>`; }).join('')}</tbody></table>`;
+  updateValidation();
+}
+$('chWrap').addEventListener('input', e => {       // live validation while typing
+  const el = e.target, c = chapters[+el.dataset.i]; if (!c || el.dataset.f !== 'start') return;
+  const v = parse(el.value); if (v !== null) { c.start = v; updateValidation(); }
+});
+$('chWrap').addEventListener('change', e => {
+  const el = e.target, c = chapters[+el.dataset.i]; if (!c) return;
+  if (el.dataset.f === 'title') { c.title = el.value; return; }
+  const v = parse(el.value); if (v !== null) { c.start = v; chapters.sort((a, b) => a.start - b.start); }
+  renderChapters();
+});
+$('chWrap').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.ch) return chapterAction(b.dataset.ch);
+  chapters.splice(+b.dataset.i, 1); renderChapters();
+});
+
+async function importChapters(kind, path, content) {
+  if (kind === 'cue_or_text') kind = path.toLowerCase().endsWith('.cue') ? 'cue' : 'text';
+  chapters = await call('chapters_import', { kind, path, content, total: total(), chapter_label: t('chapterWord') });
+  renderChapters();
+}
+const chapterAction = guard(async kind => {
+  closeMenu();
+  if (kind === 'paste') { $('paste').hidden = false; $('pasteText').focus(); return; }
+  if (kind === 'online') return openOnline();
+  if (kind === 'file') {
+    if (!DESKTOP) return openServerPicker('chapters', p => importChapters('cue_or_text', p[0]));
+    const r = await TAURI.dialog.open({ filters: [{ name: t('chapterFilter'), extensions: ['cue', 'txt'] }] });
+    if (r) await importChapters('cue_or_text', r);
+    return;
+  }
+  if (!files.length) throw new Error(t('addFirst'));
+  if (kind === 'files') { chapters = await call('chapters_files', { files, use_tags: $('useTags').checked, chapter_label: t('chapterWord') }); renderChapters(); }
+  if (kind === 'media') await importChapters('media', files[0].path);
+});
+function closeMenu() { $('chMenu').hidden = true; $('chMenuBtn').setAttribute('aria-expanded', 'false'); }
+$('chMenuBtn').onclick = e => {
+  e.stopPropagation();
+  const open = $('chMenu').hidden;
+  $('chMenu').hidden = !open; $('chMenuBtn').setAttribute('aria-expanded', String(open));
+  if (open) $('chMenu').querySelector('button').focus();
+};
+$('chMenu').onclick = e => { const b = e.target.closest('button'); if (b) chapterAction(b.dataset.ch); };
+document.addEventListener('click', e => { if (!e.target.closest('.menu-wrap')) closeMenu(); });
+$('pasteCancel').onclick = () => { $('paste').hidden = true; };
+$('pasteOk').onclick = guard(async () => {
+  const text = $('pasteText').value; if (!text.trim()) { $('paste').hidden = true; return; }
+  await importChapters(/^\s*(REM|PERFORMER|TITLE|FILE|TRACK)\b/im.test(text) ? 'cue' : 'text', undefined, text);
+  $('paste').hidden = true; $('pasteText').value = '';
+});
+$('addCh').onclick = () => {
+  const last = chapters[chapters.length - 1];
+  chapters.push({ title: `${t('chapterWord')} ${chapters.length + 1}`, start: last ? last.start + 60 : 0, end: 0 });
+  renderChapters();
+  const inp = $('chWrap').querySelector(`input[data-f="title"][data-i="${chapters.length - 1}"]`);
+  if (inp) { inp.focus(); inp.select(); }
+};
+
+// ============================================================
+// Online lookup
+// ============================================================
+let hits = [], selHit = null;
+function openOnline() {
+  $('q').value = $('m_asin').value.trim() || [$('m_title').value.trim(), $('m_author').value.trim()].filter(Boolean).join(' ');
+  if (!$('online').open) $('online').showModal();
+  $('q').focus(); $('q').select();
+  if ($('q').value) doSearch();
+}
+$('openOnline').onclick = openOnline;
+$('onlineClose').onclick = () => $('online').close();
+const doSearch = guard(async () => {
+  selHit = null; $('applyHit').disabled = true;
+  if (!$('q').value.trim()) return;
+  $('hits').innerHTML = `<div class="loading">${t('searching')}</div>`;
+  try { hits = await call('online_search', { q: $('q').value, region: $('region').value }); }
+  catch (e) { $('hits').innerHTML = ''; throw e; }
+  const T = total();
+  $('hits').innerHTML = !hits.length ? `<div class="loading">${t('noHits')}</div>` : '<div class="hits">' + hits.map((h, i) => {
+    // The search only returns whole minutes, so a difference of up to one minute counts as a match.
+    const d = T ? T - h.runtime_min * 60 : null;
+    const fit = d == null || !h.runtime_min ? '' : Math.abs(d) < 60 ? `<span class="badge ok">${t('fits')}</span>`
+      : `<span class="badge warn">${t('filesDiff', (d > 0 ? '+' : '−') + fmt(Math.abs(d)))}</span>`;
+    return `<div class="hit" data-i="${i}" tabindex="0">${h.image ? `<img class="thumb" alt="" loading="lazy" referrerpolicy="no-referrer" src="${esc(h.image)}">` : '<div class="thumb"></div>'}
+      <div><div class="t">${esc(h.title)}${h.subtitle ? ` <span style="font-weight:400;color:var(--muted)">– ${esc(h.subtitle)}</span>` : ''}</div>
+      <div class="m">${esc(h.authors)} · ${t('speaker')}: ${esc(h.narrators)}${h.series ? ' · ' + esc(h.series) + ' ' + esc(h.series_part) : ''} · ${esc(h.year)} · ${esc(h.language)}</div></div>
+      <div class="rt"><span class="time">${fmt(h.runtime_min * 60)}</span>${fit}</div></div>`; }).join('') + '</div>';
+});
+$('doSearch').onclick = doSearch;
+$('q').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); doSearch(); } };
+const selectHit = h => { document.querySelectorAll('.hit').forEach(x => x.classList.toggle('sel', x === h)); selHit = hits[+h.dataset.i]; $('applyHit').disabled = false; };
+$('hits').onclick = e => { const h = e.target.closest('.hit'); if (h) selectHit(h); };
+$('hits').onkeydown = e => { const h = e.target.closest('.hit'); if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); selectHit(h); } };
+$('hits').ondblclick = e => { if (e.target.closest('.hit')) applyHit(); };
+$('applyHit').onclick = () => applyHit();
+const applyHit = guard(async () => {
+  const h = selHit; if (!h) return;
+  const btn = $('applyHit'); btn.textContent = t('loading'); btn.disabled = true;
+  const notes = [];
+  try {
+    const k = await call('online_book', { asin: h.asin, region: $('region').value });
+    if ($('o_meta').checked) {
+      const m = k.metadata;
+      $('m_title').value = m.title; $('m_author').value = m.author; $('m_narr').value = m.narrator;
+      $('m_series').value = m.series; $('m_part').value = m.series_part; $('m_total').value = '';
+      $('m_year').value = m.year; $('m_asin').value = m.asin; $('m_desc').value = m.description;   // line breaks are kept
+      notes.push(t('metadata'));
+      $('book').classList.remove('flash'); void $('book').offsetWidth; $('book').classList.add('flash');
+    }
+    if ($('o_cover').checked && k.cover_url) { await setCover((await call('online_cover', { url: k.cover_url })).path); notes.push(t('cover')); }
+    if ($('o_chap').checked) {
+      if (!k.chapters.length) notes.push(t('noAudnexus'));
+      else {
+        const sh = $('o_intro').checked ? k.intro_ms / 1000 : 0;
+        chapters = k.chapters.map(c => ({ title: c.title, start: Math.max(0, c.start - sh), end: 0 }));
+        notes.push(t('nChapters', k.chapters.length));
+      }
+    }
+    if (files.length && k.runtime_sec) {
+      const d = total() - k.runtime_sec;
+      if (Math.abs(d) >= 5) notes.push(t(d > 0 ? 'longer' : 'shorter', fmt(Math.abs(d))));
+    }
+  } finally { btn.textContent = t('apply'); btn.disabled = !selHit; }
+  if ($('online').open) $('online').close();
+  renderCrumb(); renderChapters();
+  info(t('applied') + (notes.join(' · ') || '–'));
+});
+
+// ============================================================
+// Footer: encoding, output, progress, result
+// ============================================================
+function project() {
+  const v = id => $(id).value.trim();
+  return {
+    files, chapters: chapters.map(c => ({ title: c.title, start: c.start, end: 0 })), cover, output: output.trim(),
+    metadata: { title: v('m_title'), author: v('m_author'), narrator: v('m_narr'), series: v('m_series'), series_part: v('m_part'),
+      series_total: v('m_total') ? +v('m_total') : null, year: v('m_year'), asin: v('m_asin'), genre: v('m_genre'), description: v('m_desc') },
+    settings: { codec: cfg.codec, bitrate_kbps: +cfg.br || 64, channels: cfg.ch ? +cfg.ch : null, sample_rate: cfg.sr ? +cfg.sr : null },
+  };
+}
+const RESULT = {
+  ok:     n => `<div class="result ok"><b>${t('done')}</b><span class="msg" title="${esc(n.text)}">${esc(n.text)}</span><button class="btn ghost" data-r>OK</button></div>`,
+  err:    n => `<div class="result err"><b>${t('error')}</b><span class="msg"><pre>${esc(n.text)}</pre></span><button class="btn ghost" data-r>OK</button></div>`,
+  cancel: () => `<div class="result cancel"><b>${t('cancelled')}</b><span class="msg">${t('noFile')}</span><button class="btn ghost" data-r>OK</button></div>`,
+  info:   n => `<div class="result info"><span class="msg" title="${esc(n.text)}">${esc(n.text)}</span><button class="btn ghost" data-r>OK</button></div>`,
+};
+const SAMPLE_RATES = [16000, 22050, 24000, 32000, 44100, 48000];
+function renderFooter() {
+  const copy = cfg.codec === 'copy';
+  if (busy()) {
+    const el = (Date.now() - enc.t0) / 1000, eta = enc.p > .02 ? el / enc.p - el : null;
+    $('footer').innerHTML = `<div class="progress"><div class="bar"><i style="width:${(enc.p * 100).toFixed(1)}%"></i></div>
+      <span class="num"><b>${Math.round(enc.p * 100)}${lang === 'de' ? ' ' : ''}%</b> <span style="color:var(--muted)">· ${fmt(el)} ${t('elapsed')}${eta != null ? ' · ' + t('left', fmt(eta)) : ''}</span></span>
+      <button class="btn" id="stop">${t('cancel')}</button></div>`;
+    $('stop').onclick = cancelEncode;
+    return;
+  }
+  const ready = files.length > 0 && output.trim();
+  $('footer').innerHTML = (note ? RESULT[note.kind](note) : '') + `
+    <div class="enc">
+      <div class="f"><label class="lbl" for="codec">${t('codec')}</label><select class="field" id="codec"><option value="aac">AAC-LC</option><option value="opus">${t('noApple')}</option><option value="copy">${t('copy')}</option></select></div>
+      <div class="f"><label class="lbl" for="br">${t('bitrate')}</label><select class="field" id="br" ${copy ? 'disabled' : ''}>${[32, 48, 64, 96, 128, 192].map(b => `<option value="${b}">${b} kbps</option>`).join('')}</select></div>
+      <div class="f"><label class="lbl" for="ch">${t('channels')}</label><select class="field" id="ch" ${copy ? 'disabled' : ''}><option value="">${t('asSource')}</option><option value="1">Mono</option><option value="2">Stereo</option></select></div>
+      <div class="f"><label class="lbl" for="sr">${t('sampleRate')}</label><select class="field" id="sr" ${copy ? 'disabled' : ''}><option value="">${t('asSource')}</option>${SAMPLE_RATES.map(r => `<option>${r}</option>`).join('')}</select></div>
+      <span class="est num" title="${t('estimate')}">${files.length && !copy ? '≈ ' + Math.max(1, Math.round(total() * cfg.br / 8 / 1024)) + ' MB' : ''}</span>
+    </div>
+    <div class="out"><div class="f"><label class="lbl" for="out">${t('output')}</label><input class="field" id="out" placeholder="${t('outPlaceholder')}" spellcheck="false" value="${esc(output)}"></div>
+      <button class="btn native" id="saveAs" ${DESKTOP ? '' : 'hidden'}>${t('saveAs')}</button></div>
+    <div class="run"><button class="btn primary big" id="go" ${ready ? '' : 'disabled'} title="${t('shortcutCreate')}">${t('create')}</button></div>`;
+  $('codec').value = cfg.codec; $('br').value = String(cfg.br); $('ch').value = cfg.ch; $('sr').value = cfg.sr;
+  $('codec').onchange = ev => { cfg.codec = ev.target.value; renderFooter(); $('codec').focus(); };
+  $('br').onchange = ev => { cfg.br = +ev.target.value; renderFooter(); $('br').focus(); };
+  $('ch').onchange = ev => { cfg.ch = ev.target.value; };
+  $('sr').onchange = ev => { cfg.sr = ev.target.value; };
+  $('out').oninput = ev => { output = ev.target.value; $('go').disabled = !(files.length && output.trim()); };
+  $('saveAs').onclick = guard(async () => {
+    const r = await TAURI.dialog.save({ defaultPath: output || undefined, filters: [{ name: t('m4bFilter'), extensions: ['m4b'] }] });
+    if (r) { output = r; renderFooter(); }
+  });
+  $('go').onclick = startEncode;
+  document.querySelectorAll('[data-r]').forEach(b => { b.onclick = () => { note = null; renderFooter(); }; });
+}
+
+// The project is locked while encoding (changes would no longer have any effect).
+function setBusy(b) {
+  document.querySelectorAll('aside button, aside input, main button, main input, main textarea, main select').forEach(x => { x.disabled = b; });
+  document.querySelectorAll('aside, main').forEach(x => x.setAttribute('aria-busy', String(b)));
+  if (!b) { renderFiles(); renderChapters(); }      // also restores computed states (e.g. disabled buttons)
+}
+
+// The running job is remembered in sessionStorage: after reloading the page the footer shows progress and “Cancel” again.
+const JOB_KEY = 'abcJob';
+const saveJob = j => { try { sessionStorage.setItem(JOB_KEY, JSON.stringify(j)); } catch (e) {} };
+const forgetJob = () => { try { sessionStorage.removeItem(JOB_KEY); } catch (e) {} };
+const jobNote = j => j.state === 'done' ? { kind: 'ok', text: `– ${j.output}` }
+  : j.state === 'cancelled' ? { kind: 'cancel' } : { kind: 'err', text: j.error ? errText(j.error) : t('unknownError') };
+
+async function startEncode() {
+  if (busy()) return;
+  if (!files.length) return fail(new Error(t('noSources')));
+  if (!output.trim()) return fail(new Error(t('noOutput')));
+  note = null;
+  let id;
+  try { id = (await call('encode', project())).id; } catch (e) { return fail(e); }
+  enc = { state: 'running', p: 0, t0: Date.now(), id };
+  setBusy(true); renderFooter();
+  await watchJob();
+}
+async function watchJob() {
+  const { id, t0 } = enc;
+  try {
+    for (;;) {
+      const j = await call('job', { id });
+      if (j.state === 'running') { enc.p = j.progress; saveJob({ id, t0, output: j.output }); renderFooter(); await new Promise(r => setTimeout(r, 500)); continue; }
+      enc = null; forgetJob(); setBusy(false);
+      note = jobNote(j); renderFooter(); return;
+    }
+  } catch (e) { enc = null; forgetJob(); setBusy(false); fail(e); }
+}
+async function resumeJob() {
+  let saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem(JOB_KEY) || 'null'); } catch (e) {}
+  if (!saved || busy()) return;
+  try {
+    const j = await call('job', { id: saved.id });
+    if (j.output !== saved.output) return forgetJob();               // different run (e.g. after a server restart)
+    if (j.state === 'running') { enc = { state: 'running', p: j.progress, t0: saved.t0, id: saved.id }; setBusy(true); renderFooter(); await watchJob(); }
+    else { forgetJob(); note = jobNote(j); renderFooter(); }
+  } catch (e) { forgetJob(); }                                        // job unknown (server restarted): show nothing
+}
+async function cancelEncode() {
+  if (!busy()) return;
+  if (!(await ask(t('confirmCancel')))) return;
+  try { await call('cancel', { id: enc.id }); } catch (e) { fail(e); }
+}
+
+// ============================================================
+// Keyboard
+// ============================================================
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('chMenu').hidden) { closeMenu(); $('chMenuBtn').focus(); return; }   // <dialog> closes itself
+  if (!e.ctrlKey && !e.metaKey) return;
+  if (e.key === 'o') { e.preventDefault(); if (!busy()) pickFiles(); }
+  else if (e.key === 'f') { e.preventDefault(); if (!busy()) openOnline(); }
+  else if (e.key === 'Enter') { const g = $('go'); if (g && !g.disabled) { e.preventDefault(); startEncode(); } }
+});
+
+// ============================================================
+// Drag & drop from outside (desktop only: Tauri delivers the paths through the webview event)
+// ============================================================
+async function handleDrop(paths) {
+  if (busy()) return;
+  const audio = [], images = [], chaps = [];
+  for (const p of paths) {
+    const x = extOf(p);
+    if (IMAGE_EXT.includes(x)) images.push(p);
+    else if (x === 'cue' || x === 'txt') chaps.push(p);
+    else audio.push(p);                       // audio or folder (the backend finds out whether it contains audio)
+  }
+  if (audio.length) await addFiles(audio.sort(natural));
+  if (images.length) await setCover(images[0]);
+  if (chaps.length) await importChapters('cue_or_text', chaps[0]);
+}
+if (DESKTOP) {
+  try {
+    TAURI.webview.getCurrentWebview().onDragDropEvent(guard(async ev => {
+      const t = ev.payload.type, hot = t === 'enter' || t === 'over';
+      $('drop').classList.toggle('hot', hot); $('cover').classList.toggle('hot', hot);
+      if (t === 'drop') await handleDrop(ev.payload.paths || []);
+    })).catch(fail);
+  } catch (e) { fail(e); }
+}
+
+// ============================================================
+// Start
+// ============================================================
+document.querySelectorAll('.native').forEach(b => { b.hidden = !DESKTOP; });
+$('lang').onchange = e => {
+  lang = e.target.value;
+  try { localStorage.setItem(LANG_KEY, lang); } catch (x) {}
+  if (!busy()) note = null;                       // the result line would still be in the previous language
+  applyStatic(); renderCover();
+  if (busy()) renderFooter(); else renderFiles();
+};
+applyStatic();
+renderCover();
+renderFiles();
+resumeJob();
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+target/
+*.part
+src-tauri/binaries/*
+!src-tauri/binaries/.gitkeep
+src-tauri/gen/
+dist/
+.env
+data/*
