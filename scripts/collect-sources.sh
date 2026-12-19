@@ -19,7 +19,10 @@ awk -F'\t' -v OFS='\t' '$3 ~ /GPL|MPL/ {print $4,$5}' "$out/packages.tsv" | sort
 
 docker run --rm -i -v "$out:/out" -e OWNER="$(id -u):$(id -g)" alpine:3.25 sh -eu <<'INNER'
 apk add --no-cache -q abuild git
-git clone -q --filter=blob:none --no-checkout https://gitlab.alpinelinux.org/alpine/aports.git /aports
+# Fetch from Alpine's own mirror first (some upstream servers are very slow); abuild falls back to the original URL.
+export DISTFILES_MIRROR="https://distfiles.alpinelinux.org/distfiles/v$(cut -d. -f1,2 /etc/alpine-release)"
+# Official GitHub mirror of aports: gitlab.alpinelinux.org rejects GitHub's runners (HTTP 418).
+git clone -q --filter=blob:none --no-checkout https://github.com/alpinelinux/aports.git /aports
 cd /aports
 mkdir -p /work/sources
 while IFS="$(printf '\t')" read -r origin commit; do
