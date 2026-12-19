@@ -7,7 +7,9 @@ Sprache: **Chat und `CLAUDE.md` auf Deutsch, alles andere im Repo auf Englisch**
 ## Als Nächstes (Reihenfolge)
 
 **Stand 2026-12-19:** Erledigt sind Punkt 1 (Repo, Zweig `dev`), 2 (MIT, `THIRD-PARTY-NOTICES.md`), 3 (README EN + DE; `CHANGELOG.md` und `docs/ui/*` sind Englisch) und 5 (Oberfläche EN/DE).
-Punkt 4: `.github/workflows/release.yml` ist gebaut (ohne macOS, vom Nutzer so entschieden), aber noch **nie gelaufen** – Probelauf per Pull Request `dev` → `main`; der Merge veröffentlicht v0.1.0. Offen: Punkt 6 (Logo/Icon).
+Punkt 4 ist erledigt: **v0.1.0 ist seit dem 2026-12-20 veröffentlicht** (GitHub-Release und öffentliches Image `ghcr.io/dockercraft-yt/audiobook-creator`), ohne macOS (Nutzerentscheidung). Offen: Punkt 6 (Logo/Icon).
+Ablauf für die nächste Version: auf `dev` `VERSION`, die drei `Cargo.toml`, `tauri.conf.json` und den `CHANGELOG.md`-Abschnitt ändern, Pull Request nach `main` (Probelauf), der Nutzer merged selbst.
+**Vor dem nächsten Release:** den FFmpeg-Pin in `scripts/fetch-ffmpeg.sh` auf einen Monatsend-Build von BtbN umstellen (Tagesstände werden dort nach einiger Zeit gelöscht).
 
 ### Nächste Sitzung (vom Nutzer beschlossen, 2026-12-19)
 
