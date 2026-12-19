@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Audiobook Creator – Layout-Mockup</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!--
+  Layout-Mockup (Klick-Prototyp) für crates/server/web/index.html.
+  Keine Programmlogik: alle Daten sind Demo-Daten, Encoding wird simuliert.
+  Spezifikation: docs/ui/LAYOUT-SPEC.md
+-->
+<style>
+  :root {
+    --bg: #f6f5f3; --surface: #ffffff; --surface-2: #f0efec; --ink: #1d1d1b; --muted: #6b6a66;
+    --line: #dddbd6; --line-strong: #c9c6bf; --accent: #b4561f; --accent-ink: #ffffff; --accent-soft: #f6e7dc;
+    --ok: #2f7d4f; --ok-soft: #e3f1e8; --warn: #9a6a00; --warn-soft: #fbf0d4; --err: #b3261e; --err-soft: #fbe4e2;
+    --r: 6px; --mono: ui-monospace, "JetBrains Mono", "Cascadia Mono", "DejaVu Sans Mono", monospace;
+    color-scheme: light;
+  }
+  [data-theme=dark] {
+    --bg: #1b1b1a; --surface: #242423; --surface-2: #2c2c2a; --ink: #ecebe7; --muted: #9c9a94;
+    --line: #383735; --line-strong: #4a4946; --accent: #e08a4f; --accent-ink: #1b1b1a; --accent-soft: #3a2a1f;
+    --ok: #6cc48f; --ok-soft: #1f3327; --warn: #e2b54a; --warn-soft: #3a3120; --err: #f08a80; --err-soft: #3d2321;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; font: 13.5px/1.4 system-ui, "Segoe UI", "Noto Sans", sans-serif; color: var(--ink); background: var(--bg);
+    display: grid; grid-template-rows: 44px 1fr auto; overflow: hidden; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .num, .time { font-variant-numeric: tabular-nums; }
+  .time { font-family: var(--mono); font-size: 12.5px; }
+  [hidden] { display: none !important; }
+
+  /* ---------- Buttons & Felder ---------- */
+  .btn { height: 30px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--surface);
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .btn:hover { background: var(--surface-2); }
+  .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .file:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 1px; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .btn.primary:hover { filter: brightness(1.06); }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+  .btn.ghost:hover { background: var(--surface-2); color: var(--ink); }
+  .btn.icon { width: 26px; height: 26px; padding: 0; justify-content: center; }
+  .btn.big { height: 36px; padding: 0 20px; font-size: 14px; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .field { height: 30px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--surface); width: 100%; min-width: 0; }
+  textarea.field { height: auto; padding: 6px 8px; resize: vertical; }
+  select.field { padding-right: 4px; }
+  .field::placeholder { color: var(--muted); opacity: .8; }
+  .lbl { font-size: 12px; color: var(--muted); display: block; margin-bottom: 3px; }
+
+  /* ---------- Kopfzeile ---------- */
+  header { display: flex; align-items: center; gap: 12px; padding: 0 14px; border-bottom: 1px solid var(--line); background: var(--surface); }
+  header .app { font-weight: 650; letter-spacing: .01em; }
+  header .crumb { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  header .spacer { flex: 1; }
+  .mode-tag { font-size: 11px; padding: 2px 7px; border-radius: 99px; border: 1px solid var(--line-strong); color: var(--muted); }
+
+  /* ---------- Hauptraster ---------- */
+  .work { display: grid; grid-template-columns: 340px 1fr; min-height: 0; }
+  aside { border-right: 1px solid var(--line); background: var(--surface); display: flex; flex-direction: column; min-height: 0; }
+  main { overflow: auto; padding: 18px 22px 28px; min-width: 0; }
+  .sec-h { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; }
+  .sec-h h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin: 0; color: var(--muted); font-weight: 650; }
+  .sec-h .meta { color: var(--muted); font-size: 12.5px; }
+  .sec-h .spacer { flex: 1; }
+
+  /* ---------- Quellen (Sidebar) ---------- */
+  .tabs { display: flex; gap: 2px; padding: 8px 10px 0; border-bottom: 1px solid var(--line); }
+  .tab { border: 0; background: none; padding: 7px 10px 8px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tab[aria-selected=true] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+  .side-h { padding: 12px 12px 8px; }
+  .side-h .sum { display: flex; justify-content: space-between; margin-top: 8px; color: var(--muted); font-size: 12.5px; }
+  .side-actions { display: flex; gap: 6px; }
+  .side-actions .btn { flex: 1; justify-content: center; }
+  .filelist { flex: 1; overflow: auto; padding: 4px 6px; }
+  .file { position: relative; display: grid; grid-template-columns: 14px 22px 1fr auto; gap: 0 6px; align-items: center; padding: 6px 6px; border-radius: var(--r); cursor: default; }
+  .file:hover, .file.sel { background: var(--surface-2); }
+  .file .grip { color: var(--line-strong); cursor: grab; font-size: 11px; letter-spacing: -2px; user-select: none; }
+  .file .idx { color: var(--muted); text-align: right; font-size: 12px; }
+  .file .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file .sub { grid-column: 3 / 5; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .file .dur { color: var(--muted); }
+  .file .ops { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: flex; gap: 2px; padding: 2px; border-radius: var(--r); background: var(--surface-2); visibility: hidden; }
+  .file:hover .ops, .file.sel .ops, .file:focus-within .ops { visibility: visible; }
+  .file.dragging { opacity: .4; }
+  .file.drop-above { box-shadow: inset 0 2px 0 var(--accent); }
+  .side-foot { border-top: 1px solid var(--line); padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .drop { margin: 10px 12px; flex: 1; border: 1.5px dashed var(--line-strong); border-radius: 10px; display: grid; place-content: center; text-align: center; color: var(--muted); padding: 20px; gap: 6px; cursor: pointer; }
+  .drop b { color: var(--ink); font-weight: 600; }
+  .drop.hot, .drop:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .note { margin: 0 12px 8px; padding: 7px 9px; border-radius: var(--r); font-size: 12px; background: var(--warn-soft); color: var(--warn); }
+  /* Server-Browser (Docker) */
+  .pathbar { display: flex; gap: 6px; padding: 10px 12px 6px; }
+  .entry { display: grid; grid-template-columns: 42px 1fr auto; gap: 6px; align-items: center; padding: 5px 6px; border-radius: var(--r); cursor: pointer; min-height: 32px; }
+  .entry:hover { background: var(--surface-2); }
+  .kind { font-size: 10px; font-weight: 650; letter-spacing: .04em; text-align: center; padding: 1px 0; border-radius: 3px; background: var(--surface-2); color: var(--muted); }
+  .kind.k-audio { background: var(--accent-soft); color: var(--accent); }
+  .entry .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* ---------- Buch (Cover + Metadaten) ---------- */
+  .book { display: grid; grid-template-columns: 184px 1fr; gap: 22px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+  .cover { width: 184px; aspect-ratio: 1; border-radius: 8px; border: 1.5px dashed var(--line-strong); display: grid; place-content: center; text-align: center;
+    color: var(--muted); font-size: 12px; cursor: pointer; position: relative; overflow: hidden; padding: 12px; }
+  .cover:hover { border-color: var(--accent); color: var(--ink); }
+  .cover.has { border: 0; cursor: default; padding: 0; display: block; }
+  .cover .art { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding: 14px; color: #fff;
+    background: linear-gradient(160deg, #3b4a55 0%, #1d2329 70%); }
+  .cover .art .t { font-family: Georgia, "Times New Roman", serif; font-size: 19px; line-height: 1.15; }
+  .cover .art .a { font-size: 11px; opacity: .75; margin-top: 6px; text-transform: uppercase; letter-spacing: .08em; }
+  .cover .x { position: absolute; top: 6px; right: 6px; background: #0008; color: #fff; border: 0; border-radius: 99px; width: 24px; height: 24px; cursor: pointer; display: none; }
+  .cover.has:hover .x { display: block; }
+  .cover-foot { font-size: 11.5px; color: var(--muted); margin-top: 6px; text-align: center; }
+  .meta-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px 12px; align-content: start; }
+  .c2 { grid-column: span 2; } .c3 { grid-column: span 3; } .c4 { grid-column: span 4; } .c6 { grid-column: span 6; }
+  .series { display: flex; gap: 6px; align-items: center; }
+  .series .field { width: 64px; } .series span { color: var(--muted); }
+  .flash { animation: flash 1.2s ease-out; }
+  @keyframes flash { 0% { background: var(--accent-soft); } 100% { background: var(--surface); } }
+
+  /* ---------- Kapitel ---------- */
+  .chapters { margin-top: 26px; }
+  .tbl { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .tbl th { text-align: left; font-weight: 600; font-size: 12px; color: var(--muted); padding: 8px 10px; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+  .tbl td { padding: 3px 10px; border-bottom: 1px solid var(--line); }
+  .tbl tr:last-child td { border-bottom: 0; }
+  .tbl td.n { color: var(--muted); width: 40px; text-align: right; }
+  .tbl td.s { width: 140px; } .tbl td.l { width: 96px; color: var(--muted); text-align: right; } .tbl td.d { width: 40px; }
+  .tbl input { border: 1px solid transparent; background: transparent; height: 28px; padding: 0 6px; width: 100%; border-radius: 4px; }
+  .tbl input:hover { border-color: var(--line); }
+  .tbl input:focus { border-color: var(--accent); outline: 0; background: var(--surface); }
+  .tbl input.time { font-family: var(--mono); }
+  .tbl tr.bad td { background: var(--err-soft); }
+  .tbl tr .btn.icon { visibility: hidden; } .tbl tr:hover .btn.icon, .tbl tr:focus-within .btn.icon { visibility: visible; }
+  .empty { background: var(--surface); border: 1px dashed var(--line-strong); border-radius: 10px; padding: 26px; text-align: center; color: var(--muted); }
+  .empty .row { display: flex; gap: 8px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+  .menu-wrap { position: relative; }
+  .menu { position: absolute; right: 0; top: 34px; z-index: 20; min-width: 290px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px;
+    box-shadow: 0 8px 28px #0002; padding: 4px; }
+  .menu button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 7px 10px; border-radius: 5px; cursor: pointer; }
+  .menu button:hover { background: var(--surface-2); }
+  .menu small { display: block; color: var(--muted); font-size: 11.5px; }
+  .menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+  .menu label { display: flex; gap: 6px; padding: 0 10px 6px 28px; font-size: 12px; color: var(--muted); }
+  .paste { margin-bottom: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .paste textarea { font-family: var(--mono); font-size: 12.5px; }
+  .paste .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+  .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 2px 8px; border-radius: 99px; }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); } .badge.warn { background: var(--warn-soft); color: var(--warn); } .badge.err { background: var(--err-soft); color: var(--err); }
+
+  /* ---------- Fußleiste: Kodierung + Ausgabe ---------- */
+  footer { border-top: 1px solid var(--line); background: var(--surface); padding: 10px 16px; display: grid; grid-template-columns: auto 1fr auto; gap: 10px 18px; align-items: end; }
+  .enc { display: flex; gap: 8px; align-items: end; }
+  .enc .f { display: flex; flex-direction: column; }
+  .enc select.field { width: auto; }
+  .enc #codec { width: 150px; }
+  .out { display: flex; gap: 6px; align-items: end; min-width: 0; }
+  .out .f { flex: 1; min-width: 0; }
+  .run { display: flex; gap: 8px; align-items: center; }
+  .progress { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto auto; gap: 14px; align-items: center; min-height: 36px; }
+  .bar { height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .25s linear; }
+  .result { grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; padding: 6px 10px; border-radius: var(--r); }
+  .result.ok { background: var(--ok-soft); color: var(--ok); } .result.err { background: var(--err-soft); color: var(--err); } .result.cancel { background: var(--surface-2); color: var(--muted); }
+  .result .msg { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .result pre { margin: 0; font: 12px var(--mono); white-space: pre-wrap; }
+
+  /* ---------- Dialoge ---------- */
+  dialog { border: 1px solid var(--line-strong); border-radius: 12px; padding: 0; background: var(--surface); color: var(--ink); box-shadow: 0 20px 60px #0004; }
+  dialog::backdrop { background: #0006; }
+  .dlg-h { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
+  .dlg-h h3 { margin: 0; font-size: 15px; flex: 1; }
+  .dlg-b { padding: 14px 18px; }
+  .dlg-f { padding: 12px 18px; border-top: 1px solid var(--line); display: flex; gap: 10px; align-items: center; }
+  #online { width: min(760px, 94vw); }
+  .search { display: flex; gap: 8px; }
+  .hits { margin-top: 12px; max-height: 46vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+  .hit { display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); cursor: pointer; align-items: center; }
+  .hit:last-child { border-bottom: 0; }
+  .hit:hover { background: var(--surface-2); }
+  .hit.sel { background: var(--accent-soft); }
+  .hit .thumb { width: 52px; height: 52px; border-radius: 4px; background: linear-gradient(160deg, #3b4a55, #1d2329); }
+  .hit .t { font-weight: 600; } .hit .m { font-size: 12px; color: var(--muted); }
+  .hit .rt { text-align: right; font-size: 12px; color: var(--muted); display: grid; gap: 4px; justify-items: end; }
+  .apply { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; flex: 1; font-size: 12.5px; }
+  .apply label { display: flex; gap: 5px; align-items: center; }
+  .loading { padding: 26px; text-align: center; color: var(--muted); }
+  #confirm { width: 380px; }
+
+  /* ---------- Tweaks (nur Mockup) ---------- */
+  .tweaks { position: fixed; right: 12px; bottom: 96px; z-index: 50; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px;
+    padding: 10px 12px; box-shadow: 0 8px 28px #0002; font-size: 12px; width: 240px; }
+  .tweaks h4 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); display: flex; align-items: center; }
+  .tweaks h4 span { flex: 1; }
+  .tweaks .r { display: flex; justify-content: space-between; align-items: center; margin: 6px 0; gap: 8px; }
+  .tweaks select { font-size: 12px; }
+  .tweaks-toggle { position: fixed; right: 12px; bottom: 96px; z-index: 49; font-size: 11px; }
+
+  @media (max-width: 1080px) {
+    .work { grid-template-columns: 290px 1fr; }
+    .book { grid-template-columns: 140px 1fr; } .cover { width: 140px; }
+    footer { grid-template-columns: 1fr auto; } .enc { grid-column: 1 / -1; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body data-theme="light">
+
+<header>
+  <span class="app">Audiobook Creator</span>
+  <span class="crumb" id="crumb"></span>
+  <span class="spacer"></span>
+  <span class="mode-tag" id="modeTag">Desktop</span>
+</header>
+
+<div class="work">
+  <!-- ================= Quellen ================= -->
+  <aside id="aside">
+    <div class="tabs" id="tabs" role="tablist" hidden>
+      <button class="tab" role="tab" aria-selected="true" data-tab="project">Projekt</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="server">Server-Dateien</button>
+    </div>
+
+    <section id="paneProject" style="display:flex;flex-direction:column;flex:1;min-height:0">
+      <div class="side-h">
+        <div class="sec-h" style="margin:0 0 10px"><h2>Quelldateien</h2></div>
+        <div class="side-actions">
+          <button class="btn native" id="addFiles" title="Strg+O">Dateien …</button>
+          <button class="btn native" id="addFolder">Ordner …</button>
+        </div>
+        <div class="sum" id="sum" hidden><span id="sumCount"></span><span class="time" id="sumDur"></span></div>
+      </div>
+      <div class="note" id="mixNote" hidden>Gemischte Formate – „Kopieren" ist dafür nicht möglich.</div>
+      <div class="drop" id="drop">
+        <b>Audiodateien oder Ordner hierher ziehen</b>
+        <span>MP3, M4A, M4B, FLAC, OGG, Opus, WAV …</span>
+        <span>Reihenfolge danach per Ziehen ändern</span>
+      </div>
+      <div class="filelist" id="files" hidden></div>
+      <div class="side-foot" id="sideFoot" hidden>
+        <span>Natürlich sortiert (2 vor 10)</span>
+        <button class="btn ghost" id="clearFiles">Alle entfernen</button>
+      </div>
+    </section>
+
+    <section id="paneServer" hidden style="display:flex;flex-direction:column;flex:1;min-height:0">
+      <div class="pathbar"><input class="field" id="srvPath" value="/data/hoerbuecher/Der Nebelturm"></div>
+      <div class="filelist" id="srvList"></div>
+      <div class="side-foot"><span>Klick: Ordner öffnen · Audio hinzufügen · Bild = Cover · .cue/.txt = Kapitel</span></div>
+    </section>
+  </aside>
+
+  <!-- ================= Inhalt ================= -->
+  <main>
+    <div class="sec-h">
+      <h2>Buch</h2>
+      <span class="spacer"></span>
+      <button class="btn" id="openOnline" title="Strg+F">Online abgleichen …</button>
+    </div>
+    <section class="book" id="book">
+      <div>
+        <div class="cover" id="cover" tabindex="0" role="button" aria-label="Cover wählen">
+          <span><b style="color:var(--ink)">Cover</b><br>Bild hierher ziehen<br>oder klicken</span>
+        </div>
+        <div class="cover-foot" id="coverFoot">JPG / PNG</div>
+      </div>
+      <div class="meta-grid">
+        <div class="c4"><label class="lbl" for="m_title">Titel</label><input class="field" id="m_title"></div>
+        <div class="c2"><label class="lbl" for="m_year">Jahr</label><input class="field num" id="m_year" inputmode="numeric"></div>
+        <div class="c3"><label class="lbl" for="m_author">Autor</label><input class="field" id="m_author"></div>
+        <div class="c3"><label class="lbl" for="m_narr">Erzähler</label><input class="field" id="m_narr"></div>
+        <div class="c3"><label class="lbl" for="m_series">Serie</label><input class="field" id="m_series"></div>
+        <div class="c3"><label class="lbl">Band / von</label>
+          <div class="series"><input class="field num" id="m_part" placeholder="2"><span>von</span><input class="field num" id="m_total" placeholder="–"></div></div>
+        <div class="c3"><label class="lbl" for="m_genre">Genre</label><input class="field" id="m_genre" placeholder="Audiobook"></div>
+        <div class="c3"><label class="lbl" for="m_asin">ASIN <span style="opacity:.7">(optional)</span></label><input class="field" id="m_asin"></div>
+        <div class="c6"><label class="lbl" for="m_desc">Beschreibung</label><textarea class="field" id="m_desc" rows="3"></textarea></div>
+      </div>
+    </section>
+
+    <section class="chapters">
+      <div class="sec-h">
+        <h2>Kapitel</h2>
+        <span class="meta" id="chMeta"></span>
+        <span id="chBadge"></span>
+        <span class="spacer"></span>
+        <button class="btn ghost" id="addCh">+ Kapitel</button>
+        <div class="menu-wrap">
+          <button class="btn" id="chMenuBtn" aria-haspopup="true">Kapitel erzeugen ▾</button>
+          <div class="menu" id="chMenu" hidden>
+            <button data-ch="files">Nach Quelldateien<small>Ein Kapitel pro Datei</small></button>
+            <label><input type="checkbox" id="useTags" checked> Titel aus Datei-Tags</label>
+            <button data-ch="media">Aus erster Datei<small>Vorhandene Kapitel (z. B. aus M4B) übernehmen</small></button>
+            <hr>
+            <button data-ch="paste">Text / CUE einfügen …<small>„00:12:30 Kapitel 1" oder CUE-Sheet</small></button>
+            <button data-ch="file" class="native">Kapitel-Datei öffnen …<small>.cue oder .txt</small></button>
+          </div>
+        </div>
+      </div>
+      <div class="paste" id="paste" hidden>
+        <textarea class="field" rows="5" placeholder="00:00:00 Prolog&#10;00:12:30 Kapitel 1&#10;&#10;oder ein CUE-Sheet einfügen"></textarea>
+        <div class="row"><button class="btn ghost" id="pasteCancel">Abbrechen</button><button class="btn primary" id="pasteOk">Übernehmen</button></div>
+      </div>
+      <div id="chWrap"></div>
+    </section>
+  </main>
+</div>
+
+<!-- ================= Fußleiste ================= -->
+<footer id="footer"></footer>
+
+<!-- ================= Online-Abgleich ================= -->
+<dialog id="online">
+  <div class="dlg-h"><h3>Online-Abgleich <span style="font-weight:400;color:var(--muted)">Audible / Audnexus</span></h3>
+    <button class="btn ghost icon" id="onlineClose" aria-label="Schließen">✕</button></div>
+  <div class="dlg-b">
+    <div class="search">
+      <input class="field" id="q" placeholder="Titel, Autor oder ASIN" style="flex:1">
+      <select class="field" id="region" style="width:auto"><option>de</option><option>us</option><option>uk</option><option>fr</option><option>it</option><option>es</option><option>ca</option><option>au</option><option>jp</option><option>in</option></select>
+      <button class="btn primary" id="doSearch">Suchen</button>
+    </div>
+    <div id="hits"></div>
+  </div>
+  <div class="dlg-f">
+    <div class="apply">Übernehmen:
+      <label><input type="checkbox" id="o_meta" checked> Metadaten</label>
+      <label><input type="checkbox" id="o_cover" checked> Cover</label>
+      <label><input type="checkbox" id="o_chap" checked> Kapitel</label>
+      <label title="Audible-Dateien beginnen mit ca. 4 s Intro. Fehlt es in deinen Dateien, hier abziehen."><input type="checkbox" id="o_intro"> Intro abziehen</label>
+    </div>
+    <button class="btn primary" id="applyHit" disabled>Übernehmen</button>
+  </div>
+</dialog>
+
+<dialog id="confirm">
+  <div class="dlg-b" style="padding:20px 20px 8px"><b>Vorgang abbrechen?</b><p style="color:var(--muted);margin:6px 0 0">Die halb fertige Datei wird verworfen.</p></div>
+  <div class="dlg-f" style="justify-content:flex-end;border:0"><button class="btn" id="cNo">Weiter kodieren</button><button class="btn primary" id="cYes">Abbrechen</button></div>
+</dialog>
+
+<!-- ================= Tweaks (nur Mockup) ================= -->
+<button class="btn tweaks-toggle" id="twOpen">Mockup-Tweaks</button>
+<div class="tweaks" id="tweaks" hidden>
+  <h4><span>Mockup-Tweaks</span><button class="btn ghost icon" id="twClose" style="width:18px;height:18px">✕</button></h4>
+  <div class="r">Modus <select id="twMode"><option value="desktop">Desktop (Tauri)</option><option value="docker">Docker (Browser)</option></select></div>
+  <div class="r">Theme <select id="twTheme"><option value="light">Hell</option><option value="dark">Dunkel</option></select></div>
+  <div class="r">Daten <select id="twData"><option value="empty">Leer</option><option value="filled">Demo-Projekt</option></select></div>
+  <div class="r">Encoding <select id="twFail"><option value="ok">endet erfolgreich</option><option value="err">endet mit Fehler</option></select></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const S = { mode: 'desktop', files: [], chapters: [], cover: false, enc: null, output: '', settings: { codec: 'aac', br: 64, ch: '', sr: '' }, hit: null };
+const fmt = s => { s = Math.max(0, Math.round(s)); const p = n => String(n).padStart(2, '0'); return `${p(Math.floor(s/3600))}:${p(Math.floor(s/60)%60)}:${p(s%60)}`; };
+const parse = t => { const p = t.trim().replace(',', '.').split(':').map(Number); if (!p.length || p.length > 3 || p.some(isNaN)) return null; return p.reduce((a, v) => a*60+v, 0); };
+const total = () => S.files.reduce((a, f) => a + f.dur, 0);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// ---------- Demo-Daten (fiktiv) ----------
+const DEMO_FILES = ['01 - Prolog','02 - Der Hafen','03 - Nebel über Kerrow','04 - Die Karte','05 - Leuchtfeuer','06 - Das Archiv','07 - Unter der Treppe','08 - Ebbe','09 - Der Wärter','10 - Stimmen','11 - Flut','12 - Epilog']
+  .map((t, i) => ({ name: t + '.mp3', tag: t.slice(5), codec: 'mp3', ch: 2, sr: 44100, kbps: 128, dur: [612, 1840, 2210, 1975, 2402, 1688, 2050, 1490, 2288, 1932, 2511, 744][i] }));
+const HITS = [
+  { title: 'Der Nebelturm', sub: 'Kerrow-Chroniken 2', author: 'Anna Beispiel', narr: 'Jonas Probe', series: 'Kerrow-Chroniken', part: '2', year: '2024', rt: 21742, lang: 'deutsch', asin: 'B0DEMO0002' },
+  { title: 'Der Nebelturm', sub: 'Gekürzte Lesung', author: 'Anna Beispiel', narr: 'Mara Muster', series: 'Kerrow-Chroniken', part: '2', year: '2024', rt: 15480, lang: 'deutsch', asin: 'B0DEMO0003' },
+  { title: 'The Fog Tower', sub: 'Kerrow Chronicles 2', author: 'Anna Beispiel', narr: 'Sam Sample', series: 'Kerrow Chronicles', part: '2', year: '2023', rt: 22120, lang: 'english', asin: 'B0DEMO0004' },
+];
+
+// ---------- Quellen ----------
+function renderFiles() {
+  const has = S.files.length > 0;
+  $('drop').hidden = has; $('files').hidden = !has; $('sideFoot').hidden = !has; $('sum').hidden = !has;
+  $('sumCount').textContent = `${S.files.length} Datei${S.files.length === 1 ? '' : 'en'}`;
+  $('sumDur').textContent = fmt(total());
+  $('mixNote').hidden = new Set(S.files.map(f => f.codec)).size < 2;
+  $('files').innerHTML = S.files.map((f, i) => `
+    <div class="file" draggable="true" data-i="${i}" tabindex="0">
+      <span class="grip" title="Ziehen zum Sortieren">⋮⋮</span><span class="idx num">${i+1}</span>
+      <span class="name" title="${esc(f.name)}">${esc(f.name)}</span><span class="dur time">${fmt(f.dur)}</span>
+      <span></span><span></span><span class="sub">${f.codec} · ${f.ch === 1 ? 'Mono' : 'Stereo'} · ${String(f.sr/1000).replace('.', ',')} kHz · ${f.kbps}k</span>
+      <span class="ops"><button class="btn ghost icon" data-a="up" title="Nach oben">↑</button><button class="btn ghost icon" data-a="down" title="Nach unten">↓</button><button class="btn ghost icon" data-a="del" title="Entfernen">✕</button></span>
+    </div>`).join('');
+  renderCrumb(); renderChapters(); renderFooter();
+}
+$('files').onclick = e => {
+  const b = e.target.closest('button'); const row = e.target.closest('.file'); if (!row) return;
+  const i = +row.dataset.i;
+  if (!b) { document.querySelectorAll('.file.sel').forEach(x => x.classList.remove('sel')); row.classList.add('sel'); return; }
+  if (b.dataset.a === 'del') S.files.splice(i, 1);
+  else { const j = b.dataset.a === 'up' ? i-1 : i+1; if (j < 0 || j >= S.files.length) return; [S.files[i], S.files[j]] = [S.files[j], S.files[i]]; }
+  renderFiles();
+};
+let dragFrom = null;
+$('files').addEventListener('dragstart', e => { const r = e.target.closest('.file'); if (!r) return; dragFrom = +r.dataset.i; r.classList.add('dragging'); });
+$('files').addEventListener('dragover', e => { e.preventDefault(); document.querySelectorAll('.drop-above').forEach(x => x.classList.remove('drop-above')); const r = e.target.closest('.file'); if (r) r.classList.add('drop-above'); });
+$('files').addEventListener('drop', e => { e.preventDefault(); const r = e.target.closest('.file'); if (!r || dragFrom == null) return; const to = +r.dataset.i; const [f] = S.files.splice(dragFrom, 1); S.files.splice(to, 0, f); dragFrom = null; renderFiles(); });
+$('files').addEventListener('dragend', () => { dragFrom = null; document.querySelectorAll('.dragging,.drop-above').forEach(x => x.classList.remove('dragging', 'drop-above')); });
+const addDemo = () => { S.files = DEMO_FILES.map(f => ({...f})); if (!$('m_title').value) $('m_title').value = 'Der Nebelturm'; S.output = S.output || '/home/USERNAME/Hörbücher/Der Nebelturm.m4b'; renderFiles(); };
+$('addFiles').onclick = addDemo; $('addFolder').onclick = addDemo; $('drop').onclick = addDemo;
+['dragenter','dragover'].forEach(t => $('drop').addEventListener(t, e => { e.preventDefault(); $('drop').classList.add('hot'); }));
+['dragleave','drop'].forEach(t => $('drop').addEventListener(t, e => { e.preventDefault(); $('drop').classList.remove('hot'); if (t === 'drop') addDemo(); }));
+$('clearFiles').onclick = () => { S.files = []; renderFiles(); };
+
+// Server-Browser (nur Docker)
+const SRV = [{n:'..',k:'dir'},{n:'Bonus',k:'dir'},...DEMO_FILES.map(f=>({n:f.name,k:'audio'})),{n:'cover.jpg',k:'image'},{n:'kapitel.cue',k:'chapters'},{n:'info.nfo',k:'other'}];
+const KIND = { dir: 'DIR', audio: 'AUDIO', image: 'BILD', chapters: 'KAP', other: '' };
+$('srvList').innerHTML = SRV.map((e, i) => `<div class="entry" data-i="${i}"><span class="kind k-${e.k}">${KIND[e.k]}</span><span class="name">${esc(e.n)}</span>${e.k==='audio'||(e.k==='dir'&&e.n!=='..')?'<button class="btn ghost icon" title="Hinzufügen">+</button>':'<span></span>'}</div>`).join('');
+$('srvList').onclick = e => { const t = e.target.closest('.entry'); if (!t) return; const k = SRV[+t.dataset.i].k;
+  if (k === 'audio' || e.target.closest('button')) addDemo(); if (k === 'image') setCover(true); if (k === 'chapters') genChapters('files'); };
+$('tabs').onclick = e => { const t = e.target.closest('.tab'); if (!t) return; document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t));
+  $('paneProject').hidden = t.dataset.tab !== 'project'; $('paneServer').hidden = t.dataset.tab !== 'server'; };
+
+// ---------- Cover ----------
+function setCover(on) {
+  S.cover = on; const c = $('cover'); c.classList.toggle('has', on);
+  c.innerHTML = on ? `<div class="art"><div class="t">${esc($('m_title').value || 'Der Nebelturm')}</div><div class="a">${esc($('m_author').value || 'Anna Beispiel')}</div></div><button class="x" title="Cover entfernen">✕</button>`
+                   : `<span><b style="color:var(--ink)">Cover</b><br>Bild hierher ziehen<br>oder klicken</span>`;
+  $('coverFoot').textContent = on ? 'cover.jpg · 1400 × 1400' : 'JPG / PNG';
+}
+$('cover').onclick = e => { if (e.target.closest('.x')) return setCover(false); if (!S.cover) setCover(true); };
+
+// ---------- Kapitel ----------
+function renderChapters() {
+  const T = total(), chs = S.chapters;
+  $('chMeta').textContent = chs.length ? `${chs.length} Kapitel` : '';
+  const over = T > 0 && chs.some(c => c.start >= T);
+  $('chBadge').innerHTML = !chs.length ? '' : over ? '<span class="badge err">Kapitel liegt hinter dem Ende</span>'
+    : chs[0].start > 0 ? '<span class="badge warn">Erstes Kapitel beginnt nicht bei 0</span>' : '';
+  if (!chs.length) {
+    $('chWrap').innerHTML = `<div class="empty">Noch keine Kapitel.<div class="row">
+      <button class="btn" data-ch="files" ${S.files.length ? '' : 'disabled'}>Nach Quelldateien</button>
+      <button class="btn" data-ch="paste">Text / CUE einfügen …</button>
+      <button class="btn" data-ch="online">Online abgleichen …</button></div></div>`; return;
+  }
+  $('chWrap').innerHTML = `<table class="tbl"><thead><tr><th style="text-align:right">#</th><th>Start</th><th>Titel</th><th style="text-align:right">Länge</th><th></th></tr></thead><tbody>${
+    chs.map((c, i) => { const end = i + 1 < chs.length ? chs[i+1].start : T; const bad = T > 0 && c.start >= T;
+      return `<tr class="${bad ? 'bad' : ''}"><td class="n num">${i+1}</td><td class="s"><input class="time" data-f="start" data-i="${i}" value="${fmt(c.start)}"></td>
+      <td><input data-f="title" data-i="${i}" value="${esc(c.title)}"></td><td class="l time">${T ? fmt(Math.max(0, end - c.start)) : '–'}</td>
+      <td class="d"><button class="btn ghost icon" data-i="${i}" title="Kapitel löschen">✕</button></td></tr>`; }).join('')}</tbody></table>`;
+}
+$('chWrap').addEventListener('change', e => { const t = e.target, c = S.chapters[+t.dataset.i]; if (!c) return;
+  if (t.dataset.f === 'title') c.title = t.value; else { const v = parse(t.value); if (v !== null) { c.start = v; S.chapters.sort((a, b) => a.start - b.start); } renderChapters(); } });
+$('chWrap').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.ch) return genChapters(b.dataset.ch); S.chapters.splice(+b.dataset.i, 1); renderChapters(); });
+function genChapters(kind) {
+  $('chMenu').hidden = true;
+  if (kind === 'paste') { $('paste').hidden = false; $('paste').querySelector('textarea').focus(); return; }
+  if (kind === 'online') return openOnline();
+  if (!S.files.length) addDemo();
+  let t = 0; S.chapters = S.files.map(f => { const c = { title: $('useTags').checked ? f.tag : f.name.replace(/\.[^.]+$/, ''), start: t }; t += f.dur; return c; });
+  renderChapters();
+}
+$('chMenuBtn').onclick = e => { e.stopPropagation(); $('chMenu').hidden = !$('chMenu').hidden; };
+$('chMenu').onclick = e => { const b = e.target.closest('button'); if (b) genChapters(b.dataset.ch); };
+document.addEventListener('click', e => { if (!e.target.closest('.menu-wrap')) $('chMenu').hidden = true; });
+$('pasteCancel').onclick = () => $('paste').hidden = true;
+$('pasteOk').onclick = () => { const lines = $('paste').querySelector('textarea').value.split('\n').map(l => l.match(/^\s*([\d:.,]+)\s+(.+)$/)).filter(Boolean);
+  if (lines.length) S.chapters = lines.map(m => ({ start: parse(m[1]) ?? 0, title: m[2] })); $('paste').hidden = true; renderChapters(); };
+$('addCh').onclick = () => { const last = S.chapters.at(-1); S.chapters.push({ title: `Kapitel ${S.chapters.length + 1}`, start: last ? last.start + 60 : 0 }); renderChapters(); };
+
+// ---------- Online-Abgleich ----------
+function openOnline() { $('q').value = $('m_asin').value || [$('m_title').value, $('m_author').value].filter(Boolean).join(' '); $('online').showModal(); if (!$('q').value) $('q').focus(); else doSearch(); }
+$('openOnline').onclick = openOnline; $('onlineClose').onclick = () => $('online').close();
+function doSearch() {
+  S.hit = null; $('applyHit').disabled = true;
+  $('hits').innerHTML = '<div class="loading">Suche …</div>';
+  setTimeout(() => {
+    const T = total();
+    $('hits').innerHTML = '<div class="hits">' + HITS.map((h, i) => { const d = T ? T - h.rt : null;
+      const fit = d == null ? '' : Math.abs(d) < 5 ? '<span class="badge ok">Laufzeit passt</span>' : `<span class="badge warn">${d > 0 ? 'Dateien +' : 'Dateien −'}${fmt(Math.abs(d))}</span>`;
+      return `<div class="hit" data-i="${i}"><div class="thumb"></div><div><div class="t">${esc(h.title)} <span style="font-weight:400;color:var(--muted)">– ${esc(h.sub)}</span></div>
+        <div class="m">${esc(h.author)} · Sprecher: ${esc(h.narr)} · ${esc(h.series)} ${h.part} · ${h.year} · ${h.lang}</div></div>
+        <div class="rt"><span class="time">${fmt(h.rt)}</span>${fit}</div></div>`; }).join('') + '</div>';
+  }, 450);
+}
+$('doSearch').onclick = doSearch; $('q').onkeydown = e => { if (e.key === 'Enter') doSearch(); };
+$('hits').onclick = e => { const h = e.target.closest('.hit'); if (!h) return; document.querySelectorAll('.hit').forEach(x => x.classList.toggle('sel', x === h)); S.hit = HITS[+h.dataset.i]; $('applyHit').disabled = false; };
+$('hits').ondblclick = e => { if (e.target.closest('.hit')) applyHit(); };
+$('applyHit').onclick = () => applyHit();
+function applyHit() {
+  const h = S.hit; if (!h) return;
+  if ($('o_meta').checked) { Object.entries({ m_title: h.title, m_author: h.author, m_narr: h.narr, m_series: h.series, m_part: h.part, m_year: h.year, m_asin: h.asin,
+    m_desc: 'Demo-Beschreibung: Zweiter Band der Kerrow-Chroniken. Platzhaltertext aus dem Mockup.' }).forEach(([k, v]) => $(k).value = v);
+    $('book').classList.remove('flash'); void $('book').offsetWidth; $('book').classList.add('flash'); }
+  if ($('o_cover').checked) setCover(true);
+  if ($('o_chap').checked) { const sh = $('o_intro').checked ? 4 : 0; const n = 14; S.chapters = Array.from({ length: n }, (_, i) => ({ title: i === 0 ? 'Eröffnungscredits' : i === n-1 ? 'Abspann' : `Kapitel ${i}`, start: Math.max(0, Math.round(i * h.rt / n) - (i ? sh : 0)) })); }
+  if ($('online').open) $('online').close(); renderCrumb(); renderChapters();
+}
+
+// ---------- Fußleiste / Encoding ----------
+function renderCrumb() { const t = $('m_title').value; $('crumb').textContent = t ? `· ${t}${S.files.length ? ' · ' + fmt(total()) : ''}` : ''; }
+['m_title','m_author'].forEach(id => $(id).addEventListener('input', () => { renderCrumb(); if (S.cover) setCover(true); }));
+function renderFooter() {
+  const e = S.enc, st = S.settings, copy = st.codec === 'copy';
+  if (e && e.state === 'running') {
+    const el = (Date.now() - e.t0) / 1000, eta = e.p > .02 ? el / e.p - el : null;
+    $('footer').innerHTML = `<div class="progress"><div class="bar"><i style="width:${(e.p*100).toFixed(1)}%"></i></div>
+      <span class="num"><b>${Math.round(e.p*100)} %</b> <span style="color:var(--muted)">· ${fmt(el)} vergangen${eta != null ? ' · noch ca. ' + fmt(eta) : ''}</span></span>
+      <button class="btn" id="stop">Abbrechen</button></div>`;
+    $('stop').onclick = () => $('confirm').showModal(); return;
+  }
+  const ready = S.files.length > 0 && S.output;
+  const result = !e ? '' : e.state === 'done' ? `<div class="result ok"><b>Fertig</b><span class="msg">${esc(S.output)}</span><button class="btn ghost" data-r>OK</button></div>`
+    : e.state === 'error' ? `<div class="result err"><b>Fehler</b><span class="msg"><pre>ffmpeg: Invalid data found when processing input (04 - Die Karte.mp3)</pre></span><button class="btn ghost" data-r>OK</button></div>`
+    : `<div class="result cancel"><b>Abgebrochen</b><span class="msg">Es wurde keine Datei geschrieben.</span><button class="btn ghost" data-r>OK</button></div>`;
+  $('footer').innerHTML = result + `
+    <div class="enc">
+      <div class="f"><label class="lbl">Codec</label><select class="field" id="codec"><option value="aac">AAC-LC</option><option value="opus">Opus (kein Apple Books)</option><option value="copy">Kopieren (ohne Neukodierung)</option></select></div>
+      <div class="f"><label class="lbl">Bitrate</label><select class="field" id="br" ${copy ? 'disabled' : ''}>${[32,48,64,96,128,192].map(b => `<option value="${b}" ${b == st.br ? 'selected' : ''}>${b} kbps</option>`).join('')}</select></div>
+      <div class="f"><label class="lbl">Kanäle</label><select class="field" id="ch" ${copy ? 'disabled' : ''}><option value="">wie Quelle</option><option value="1">Mono</option><option value="2">Stereo</option></select></div>
+      <div class="f"><label class="lbl">Samplerate</label><select class="field" id="sr" ${copy ? 'disabled' : ''}><option value="">wie Quelle</option><option>22050</option><option>44100</option><option>48000</option></select></div>
+      <span style="color:var(--muted);font-size:12px;padding-bottom:7px" class="num" title="Geschätzte Dateigröße">${S.files.length && !copy ? '≈ ' + Math.round(total() * st.br / 8 / 1024) + ' MB' : ''}</span>
+    </div>
+    <div class="out"><div class="f"><label class="lbl">Ausgabe</label><input class="field" id="out" placeholder="/pfad/zum/Buch.m4b" value="${esc(S.output)}"></div>
+      <button class="btn native" id="saveAs">Speichern unter …</button></div>
+    <div class="run"><button class="btn primary big" id="go" ${ready ? '' : 'disabled'} title="Strg+Enter">Hörbuch erstellen</button></div>`;
+  $('codec').value = st.codec; $('ch').value = st.ch; $('sr').value = st.sr;
+  $('codec').onchange = ev => { st.codec = ev.target.value; renderFooter(); };
+  $('br').onchange = ev => { st.br = +ev.target.value; renderFooter(); };
+  $('ch').onchange = ev => st.ch = ev.target.value; $('sr').onchange = ev => st.sr = ev.target.value;
+  $('out').oninput = ev => { S.output = ev.target.value; $('go').disabled = !(S.files.length && S.output); };
+  $('saveAs').onclick = () => { S.output = '/home/USERNAME/Hörbücher/' + ($('m_title').value || 'Hörbuch') + '.m4b'; renderFooter(); };
+  $('go').onclick = start;
+  document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { S.enc = null; renderFooter(); });
+  applyMode();
+}
+let timer = null;
+function start() {
+  S.enc = { state: 'running', p: 0, t0: Date.now() }; renderFooter(); setBusy(true);
+  timer = setInterval(() => { S.enc.p = Math.min(1, S.enc.p + .012);
+    if ($('twFail').value === 'err' && S.enc.p > .35) return finish('error');
+    if (S.enc.p >= 1) return finish('done'); renderFooter(); }, 120);
+}
+function finish(state) { clearInterval(timer); S.enc = { state }; setBusy(false); renderFooter(); }
+$('cNo').onclick = () => $('confirm').close();
+$('cYes').onclick = () => { $('confirm').close(); finish('cancelled'); };
+// Während des Kodierens ist das Projekt gesperrt (Änderungen würden nicht mehr wirken).
+function setBusy(b) { document.querySelectorAll('aside button, aside input, main button, main input, main textarea').forEach(x => x.disabled = b); }
+
+// ---------- Tastatur ----------
+document.addEventListener('keydown', e => {
+  if (!e.ctrlKey && !e.metaKey) return;
+  if (e.key === 'o') { e.preventDefault(); addDemo(); }
+  if (e.key === 'f') { e.preventDefault(); openOnline(); }
+  if (e.key === 'Enter' && $('go') && !$('go').disabled) { e.preventDefault(); start(); }
+});
+
+// ---------- Tweaks (nur Mockup) ----------
+function applyMode() {
+  const docker = S.mode === 'docker';
+  $('modeTag').textContent = docker ? 'Docker · Browser' : 'Desktop';
+  $('tabs').hidden = !docker;
+  document.querySelectorAll('.native').forEach(b => b.hidden = docker);
+  if (!docker) { $('paneProject').hidden = false; $('paneServer').hidden = true; document.querySelectorAll('.tab').forEach((x, i) => x.setAttribute('aria-selected', i === 0)); }
+}
+$('twMode').onchange = e => { S.mode = e.target.value; applyMode(); };
+$('twTheme').onchange = e => document.body.dataset.theme = e.target.value;
+$('twData').onchange = e => { if (e.target.value === 'filled') { addDemo(); S.hit = HITS[0]; $('o_meta').checked = $('o_cover').checked = $('o_chap').checked = true; applyHit(); }
+  else { S.files = []; S.chapters = []; S.output = ''; setCover(false); document.querySelectorAll('.meta-grid .field').forEach(f => f.value = ''); renderFiles(); } };
+$('twClose').onclick = () => { $('tweaks').hidden = true; $('twOpen').hidden = false; };
+$('twOpen').onclick = () => { $('tweaks').hidden = false; $('twOpen').hidden = true; };
+if (matchMedia('(prefers-color-scheme: dark)').matches) { document.body.dataset.theme = 'dark'; $('twTheme').value = 'dark'; }
+
+renderFiles();
+$('twData').value = 'filled'; $('twData').dispatchEvent(new Event('change'));
+</script>
+</body>
+</html>

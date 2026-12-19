@@ -1,0 +1,37 @@
+services:
+  dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    working_dir: /work
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      CARGO_HOME: /cargo
+      HOME: /tmp
+    volumes:
+      - .:/work
+      - cargo-cache:/cargo
+      - target-cache:/work/target
+    ports:
+      - "8080:8080"
+    command: sleep infinity
+  windows:
+    build:
+      context: .
+      dockerfile: Dockerfile.windows
+    working_dir: /work
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      CARGO_HOME: /cargo
+      HOME: /tmp
+      XWIN_CACHE_DIR: /xwin
+    volumes:
+      - .:/work
+      - cargo-cache:/cargo
+      - target-cache:/work/target
+      - xwin-cache:/xwin
+    command: sleep infinity
+volumes:
+  xwin-cache:
+  cargo-cache:
+  target-cache:

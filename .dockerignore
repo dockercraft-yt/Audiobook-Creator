@@ -1,0 +1,7 @@
+target/
+data/
+.git/
+.env
+dist/
+docs/
+.github/
