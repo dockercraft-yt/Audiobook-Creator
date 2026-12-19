@@ -1,70 +1,65 @@
-# Änderungsprotokoll
+# Changelog
 
-Alle nennenswerten Änderungen am Audiobook Creator. Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
-die Versionsnummer steht in `VERSION`, `Cargo.toml` und `src-tauri/tauri.conf.json` (muss überall übereinstimmen).
+All notable changes to Audiobook Creator. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
+the version number is in `VERSION`, `Cargo.toml` and `src-tauri/tauri.conf.json` (must match everywhere).
 
-## [Unveröffentlicht]
+## [Unreleased]
 
-### Geplant
-- Projekt ins GitHub-Repository bringen (`dockercraft-yt/Audiobook-Creator`), MIT-Lizenz samt Drittanbieter-Hinweisen (FFmpeg: LGPL im Windows-Installer, GPL im Docker-Image).
-- README auf Englisch (Standard) und Deutsch.
-- Release-Workflow für alle Apps (Linux, Windows, macOS, Docker-Image), der nur bei einer Änderung von `VERSION` ein Release erzeugt.
-- Übersetzungen der Oberfläche (Englisch und Deutsch, erweiterbar).
-- Logo und App-Icon (SVG, Icon-Satz, Favicon).
-- Windows-Installer auf einem echten Windows prüfen; Sortieren der Dateiliste per Ziehen unter Windows absichern.
-- macOS-Build (noch nie gebaut).
-- Noch kleineres Docker-Image durch einen eigenen Minimal-FFmpeg-Build (heute 219 MB, davon ca. 211 MB das Alpine-FFmpeg); würde auch die GPL-Frage entschärfen.
-- Entscheidung, wie sich die Kapitel verhalten sollen, wenn Dateien hinzukommen, wegfallen oder umsortiert werden.
+### Planned
+- Logo and app icon (SVG, icon set, favicon).
+- Test the Windows installer on a real Windows; make sorting the file list by dragging reliable on Windows.
+- Even smaller Docker image with an own minimal FFmpeg build (today 219 MB, about 211 MB of it Alpine's FFmpeg); would also simplify the GPL question.
+- Decide how chapters should behave when files are added, removed or reordered.
 
 ## [0.1.0] – 2026-12-19
 
-Erste lauffähige Version.
+First working version. This software was written entirely with AI.
 
-### Hinzugefügt
+### Added
 
-**Kern (FFmpeg)**
-- M4B-Erstellung aus mehreren Quelldateien: MP3, M4A, M4B, AAC, FLAC, OGG, Opus, WAV, WMA; Ordner werden rekursiv und natürlich sortiert eingelesen.
-- Kodierung mit **AAC-LC** (echte M4B-Datei, Marke „M4B“), **Opus** (MP4-Container) oder **Kopieren** ohne Neukodierung; Bitrate, Mono/Stereo und Samplerate einstellbar.
-  Gemischte Quellen (Samplerate, Kanäle) werden automatisch angeglichen.
-- **Kapitel:** nach Quelldateien, aus Text oder CUE-Sheet, aus den Kapiteln einer vorhandenen M4B, per Online-Abgleich.
-- **Cover** (JPG/PNG) wird eingebettet.
-- **Tags:** Titel, Album, Autor, Albuminterpret, Erzähler, Jahr, Genre, Beschreibung, Serie und Band (`series`, `series-part`, `show`, `grouping`, `track`, Movement-Atome) sowie ASIN.
-  Die freien Tags schreibt die App nach dem Kodieren selbst, weil FFmpeg sonst das Cover weglässt; ein Test stellt sicher, dass das Audio dadurch bitgenau unverändert bleibt.
-- **Online-Abgleich** über den Audible-Katalog (Suche nach Titel, Autor oder ASIN, zehn Regionen) und Audnexus (Metadaten, Cover, Kapitel; optional ohne das Audible-Intro). Übersetzer u. Ä. werden aus den Autoren gefiltert.
-- Fortschritt, Abbrechen und Fehlerauswertung (letzte FFmpeg-Zeilen); der Ausgabeordner wird vorab geprüft, halbfertige Dateien werden beim Abbruch oder Fehler entfernt.
-- **Logging** mit Pegel über `ABC_LOG`, optional in eine Datei; die Desktop-App schreibt eine Logdatei mit einfacher Rotation (ab 5 MB).
+**Core (FFmpeg)**
+- M4B creation from several source files: MP3, M4A, M4B, AAC, FLAC, OGG, Opus, WAV, WMA; folders are read recursively and sorted naturally.
+- Encoding with **AAC-LC** (real M4B file, brand “M4B”), **Opus** (MP4 container) or **copy** without re-encoding; bitrate, mono/stereo and sample rate selectable.
+  Mixed sources (sample rate, channels) are aligned automatically.
+- **Chapters:** from source files, from text or a CUE sheet, from the chapters of an existing M4B, by online lookup.
+- **Cover** (JPG/PNG) is embedded.
+- **Tags:** title, album, author, album artist, narrator, year, genre, description, series and book number (`series`, `series-part`, `show`, `grouping`, `track`, movement atoms) and ASIN.
+  The freeform tags are written by the app after encoding, because FFmpeg would otherwise drop the cover; a test ensures the audio stays bit-exact.
+- **Online lookup** through the Audible catalog (search by title, author or ASIN, ten regions) and Audnexus (metadata, cover, chapters; optionally without the Audible intro). Translators and the like are filtered from the authors.
+- Progress, cancel and error reporting (last FFmpeg lines); the output folder is checked first, half-finished files are removed on cancel or error.
+- **Logging** with the level in `ABC_LOG`, optionally to a file; the desktop app writes a log file with simple rotation (from 5 MB).
 
-**Oberfläche** (eine Datei `crates/server/web/index.html`, ohne Framework und Build-Schritt, hell und dunkel)
-- Raster aus Kopfzeile, Sidebar (Quelldateien), Hauptbereich (Buch, Kapitel) und immer sichtbarer Fußleiste (Kodierung, Ausgabe, „Hörbuch erstellen“); nach dem Layout-Mockup in `docs/ui/`.
-- Dateiliste mit Sortieren per Ziehen und ↑/↓, Hinweis bei gemischten Formaten, „Alle entfernen“; Kapiteltabelle mit Live-Validierung, „+ Kapitel“ und Menü „Kapitel erzeugen“.
-- Online-Dialog mit Treffern, Laufzeit-Abgleich und Auswahl, was übernommen wird (Metadaten, Cover, Kapitel, Intro abziehen).
-- Fortschrittszeile mit Restzeit, Ergebniszeile (Fertig, Fehler, Abgebrochen), Abbrechen mit Rückfrage; Tastenkürzel Strg+O, Strg+F, Strg+Enter, Esc.
-- Titelvorschlag aus dem Ordnernamen; bei gleichen Dateinamen (z. B. CD1/CD2) nennt die Dateizeile den Ordner.
+**Interface** (one file `crates/server/web/index.html`, no framework or build step, light and dark)
+- **English and German**, following the browser or system language, switchable in the header.
+- Header, sidebar (source files), main area (book, chapters) and an always visible footer (encoding, output, “Create audiobook”).
+- File list with sorting by dragging and ↑/↓, hint for mixed formats, “Remove all”; chapter table with live validation, “+ Chapter” and the menu “Generate chapters”.
+- Online dialog with results, runtime comparison and selection of what to apply (metadata, cover, chapters, subtract intro).
+- Progress line with remaining time, result line, cancel with confirmation; shortcuts Ctrl+O, Ctrl+F, Ctrl+Enter, Esc.
+- Title suggestion from the folder name; with identical file names (e.g. CD1/CD2) the file row names the folder.
 
-**Desktop-App (Tauri)**
-- Läuft **ohne Server und ohne Netzwerk-Port**: Die Oberfläche ruft die Programmlogik direkt über einen Tauri-Befehl auf. Native Dateidialoge, Ziehen von Dateien, Ordnern, Bildern und Kapiteldateien ins Fenster.
-- Linux-AppImage. Windows-Installer (NSIS) per Cross-Build im Container (`scripts/build-windows.sh`) mit mitgeliefertem, gepinntem FFmpeg 9.1 (LGPL, Prüfsumme verifiziert).
-  Unter Windows starten ffmpeg/ffprobe ohne Konsolenfenster.
+**Desktop app (Tauri)**
+- Runs **without a server or network port**: the interface calls the program logic directly through a Tauri command. Native file dialogs, dragging files, folders, images and chapter files into the window.
+- Linux AppImage, deb and rpm. Windows installer (NSIS) with a bundled, pinned FFmpeg 9.1 (LGPL, checksum verified). On Windows ffmpeg/ffprobe start without a console window.
 
-**Docker-Webserver**
-- Eigene Anmeldeseite mit Sitzungs-Cookie (`HttpOnly`, `SameSite=Strict`, bei HTTPS `Secure`), Sitzungsablauf (`ABC_SESSION_HOURS`), verzögerte Fehlversuche, Benutzer `ABC_USER`, Passwort `ABC_PASSWORD`/`ABC_PASSWORD_FILE`;
-  `ABC_AUTH=off` schaltet den Login komplett aus. Basic Auth bleibt für Skripte möglich.
-- **Abmelden bricht laufende Konvertierungen ab** (nur mit gültiger Sitzung). Nach dem Neuladen der Seite zeigt die Oberfläche einen laufenden Auftrag wieder an;
-  ein zweiter Auftrag auf dieselbe Ausgabedatei wird abgelehnt.
-- **Auswahl-Dialog für Server-Dateien** mit Brotkrumen, Mehrfachauswahl über Ordner hinweg, „Alle Audiodateien“, Markierung „im Projekt“ und den Modi Dateien, Ordner, Cover und Kapitel-Datei.
-- Dateizugriff auf `/data` beschränkbar (`ABC_ROOT`); `POST /api/<Befehl>` mit JSON-Pflicht; Port standardmäßig nur an `127.0.0.1`.
-- Docker-Image mit statisch gebauter App auf Alpine mit FFmpeg: **219 MB** (vorher 770 MB mit Debian).
+**Docker web server**
+- Own login page with session cookie (`HttpOnly`, `SameSite=Strict`, `Secure` over HTTPS), session expiry (`ABC_SESSION_HOURS`), delayed failed attempts, user `ABC_USER`, password `ABC_PASSWORD`/`ABC_PASSWORD_FILE`;
+  `ABC_AUTH=off` disables the login completely. Basic auth stays available for scripts.
+- **Signing out cancels running conversions** (only with a valid session). After reloading the page the interface shows a running job again; a second job on the same output file is rejected.
+- **Picker dialog for server files** with breadcrumbs, multiple selection across folders, “All audio files”, the mark “in project” and the modes files, folder, cover and chapter file.
+- File access can be restricted to `/data` (`ABC_ROOT`); `POST /api/<command>` requires JSON; the port is bound to `127.0.0.1` by default.
+- Docker image with a statically built app on Alpine with FFmpeg: **219 MB**.
 
-**Entwicklung**
-- Alles läuft in Containern (`compose.dev.yml`, `Dockerfile.dev`, `Dockerfile.windows`); Tests für Kern, Server und Online-Parser, darunter echte Encodes und der Anmelde-/Abbruch-Ablauf.
-- `README.md`, `CLAUDE.md` (Arbeitsnotizen), `docs/ui/LAYOUT-SPEC.md` und `docs/ui/layout-mockup.html`.
+**Project**
+- MIT license, third-party notices (`THIRD-PARTY-NOTICES.md`) and the license texts of the Rust libraries.
+- Release workflow for AppImage, deb, rpm, Windows installer and Docker image (GHCR), triggered by a change of `VERSION`, with the sources of the GPL components.
+- Everything builds in containers (`compose.dev.yml`, `Dockerfile.dev`, `Dockerfile.windows`); tests for core, server and online parser, including real encodes and the sign-in/cancel flow.
 
-### Entschieden / nicht enthalten
-- **HE-AAC** wird nicht unterstützt (bräuchte `libfdk_aac`).
-- Kein Upload von Dateien im Browser: Die Hörbücher liegen im Docker-Betrieb bereits in `./data`.
-- Die Gesamtzahl einer Serie („von X“) liefert Audible nicht und wird von Hand eingetragen.
+### Not included
+- **HE-AAC** is not supported (would need `libfdk_aac`).
+- No file upload in the browser: in Docker operation the audiobooks are already in `./data`.
+- The total number of books in a series (“of X”) is not provided by Audible and is entered by hand.
+- No macOS build.
 
-### Bekannte Einschränkungen
-- Der Windows-Installer ist **unsigniert** (SmartScreen warnt) und wurde noch **nicht auf einem echten Windows** gestartet; die WebView2-Laufzeit lädt der Installer bei Bedarf nach.
-- Die Oberfläche wurde in WebKit geprüft (Desktop-App, Docker-Test), nicht in Chrome oder Firefox.
-- Sitzungen und laufende Aufträge liegen im Speicher und gehen bei einem Neustart des Docker-Containers verloren.
+### Known limitations
+- The Windows installer is **unsigned** (SmartScreen warns) and has **not been started on a real Windows** yet; the installer downloads the WebView2 runtime if needed.
+- Sessions and running jobs are kept in memory and are lost when the Docker container restarts.

@@ -12,7 +12,7 @@ pub fn ffmpeg_bin() -> String {
     std::env::var("ABC_FFMPEG").unwrap_or_else(|_| "ffmpeg".into())
 }
 
-/// Tags für die Zieldatei. Serie: show (tvsh) + grouping ("Serie #N") + track (N/Gesamt).
+/// Tags for the target file. Series: show (tvsh) + grouping ("Series #N") + track (N/total).
 pub fn tags(m: &Metadata) -> Vec<(String, String)> {
     let mut t: Vec<(String, String)> = Vec::new();
     let mut add = |k: &str, v: &str| {
@@ -48,20 +48,20 @@ fn valid_opus_rate(r: u32) -> bool {
     matches!(r, 8000 | 12000 | 16000 | 24000 | 48000)
 }
 
-/// Baut die FFmpeg-Argumente. `list`/`meta` sind die bereits geschriebenen Hilfsdateien.
+/// Builds the FFmpeg arguments. `list`/`meta` are the helper files already written.
 pub fn build_args(p: &Project, list: &Path, meta: &Path, out: &Path) -> Result<Vec<String>> {
     if p.files.is_empty() {
-        bail!("Keine Quelldateien");
+        bail!("No source files");
     }
     let s = &p.settings;
     let first = &p.files[0];
     let same = p.files.iter().all(|f| f.codec == first.codec && f.sample_rate == first.sample_rate && f.channels == first.channels);
     if s.codec == Codec::Copy {
         if !same {
-            bail!("Copy-Modus braucht Quelldateien mit gleichem Codec, Samplerate und Kanalzahl");
+            bail!("Copy mode needs source files with the same codec, sample rate and channel count");
         }
         if first.codec != "aac" && first.codec != "opus" {
-            bail!("Copy-Modus unterstützt nur AAC- und Opus-Quellen (Quelle: {})", first.codec);
+            bail!("Copy mode supports only AAC and Opus sources (source: {})", first.codec);
         }
     }
     let mut a: Vec<String> = ["-hide_banner", "-y", "-nostdin", "-progress", "pipe:1", "-nostats"].map(String::from).to_vec();
@@ -83,7 +83,7 @@ pub fn build_args(p: &Project, list: &Path, meta: &Path, out: &Path) -> Result<V
     if let Some(c) = &p.cover {
         let ext = Path::new(c).extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
         if !matches!(ext.as_str(), "jpg" | "jpeg" | "png") {
-            bail!("Cover muss JPG oder PNG sein");
+            bail!("Cover must be JPG or PNG");
         }
         a.extend(["-i".to_string(), c.clone()]);
     }
@@ -126,10 +126,10 @@ pub fn build_args(p: &Project, list: &Path, meta: &Path, out: &Path) -> Result<V
             a.extend(["-ar".to_string(), r.to_string()]);
         }
     }
-    // ipod-Muxer erzeugt echte M4B-Dateien (Brand "M4B "), kennt aber kein Opus.
+    // The ipod muxer creates real M4B files (brand "M4B "), but does not support Opus.
     let aac_out = s.codec == Codec::Aac || (s.codec == Codec::Copy && first.codec == "aac");
-    // Hinweis: "+use_metadata_tags" wuerde freie Tags erlauben, laesst FFmpeg aber das Cover weglassen;
-    // series/series-part/asin schreibt deshalb write_extra_tags() nachtraeglich.
+    // Note: "+use_metadata_tags" would allow freeform tags, but makes FFmpeg drop the cover;
+    // series/series-part/asin are therefore written afterwards by write_extra_tags().
     a.extend(["-movflags", "+faststart", "-f", if aac_out { "ipod" } else { "mp4" }].map(String::from));
     if aac_out {
         a.extend(["-brand", "M4B "].map(String::from));
@@ -138,9 +138,9 @@ pub fn build_args(p: &Project, list: &Path, meta: &Path, out: &Path) -> Result<V
     Ok(a)
 }
 
-/// Schreibt Tags, die FFmpeg nicht (zusammen mit Cover) schreiben kann:
-/// freie Tags `series`/`series-part`/`asin` (Audiobookshelf u. a.) und die Movement-Atome
-/// (©mvn/©mvi/©mvc/shwm, Apple Books und andere).
+/// Writes the tags FFmpeg cannot write (together with a cover):
+/// freeform tags `series`/`series-part`/`asin` (Audiobookshelf and others) and the movement atoms
+/// (©mvn/©mvi/©mvc/shwm, Apple Books and others).
 pub fn write_extra_tags(path: &Path, m: &Metadata) -> Result<()> {
     use mp4ameta::{Data, FreeformIdent, Tag};
     let series = m.series.trim();
@@ -148,7 +148,7 @@ pub fn write_extra_tags(path: &Path, m: &Metadata) -> Result<()> {
     if series.is_empty() && asin.is_empty() {
         return Ok(());
     }
-    let mut tag = Tag::read_from_path(path).context("Tags der erzeugten Datei nicht lesbar")?;
+    let mut tag = Tag::read_from_path(path).context("Cannot read the tags of the created file")?;
     let mut free = |name: &'static str, v: &str| tag.set_data(FreeformIdent::new_static("com.apple.iTunes", name), Data::Utf8(v.to_string()));
     if !asin.is_empty() {
         free("asin", asin);
@@ -168,7 +168,7 @@ pub fn write_extra_tags(path: &Path, m: &Metadata) -> Result<()> {
             tag.set_movement_count(t);
         }
     }
-    tag.write_to_path(path).context("Zusatz-Tags konnten nicht geschrieben werden")?;
+    tag.write_to_path(path).context("Cannot write the extra tags")?;
     Ok(())
 }
 
@@ -183,10 +183,10 @@ impl Drop for TempDir {
     }
 }
 
-/// Encodiert das Projekt. `progress` bekommt Werte 0..1, `cancel` bricht ab.
+/// Encodes the project. `progress` receives values 0..1, `cancel` aborts.
 pub fn encode(p: &Project, progress: &mut dyn FnMut(f64), cancel: &AtomicBool) -> Result<()> {
     if p.output.trim().is_empty() {
-        bail!("Kein Ausgabepfad");
+        bail!("No output path");
     }
     let mut out = PathBuf::from(p.output.trim());
     if out.extension().map_or(true, |e| !e.eq_ignore_ascii_case("m4b")) {
@@ -194,12 +194,12 @@ pub fn encode(p: &Project, progress: &mut dyn FnMut(f64), cancel: &AtomicBool) -
     }
     if let Some(dir) = out.parent().filter(|d| !d.as_os_str().is_empty()) {
         if !dir.is_dir() {
-            bail!("Ausgabeordner existiert nicht: {}", dir.display());
+            bail!("Output folder does not exist: {}", dir.display());
         }
     }
     let total: f64 = p.files.iter().map(|f| f.duration).sum();
     let chapters = if p.chapters.is_empty() {
-        from_files(&p.files, true)
+        from_files(&p.files, true, "Chapter")
     } else {
         finalize(p.chapters.iter().map(|c| (c.start, c.title.clone())).collect(), total)
     };
@@ -214,7 +214,7 @@ pub fn encode(p: &Project, progress: &mut dyn FnMut(f64), cancel: &AtomicBool) -
     let part = PathBuf::from(format!("{}.part", out.display()));
     let args = build_args(p, &list, &meta, &part)?;
     tracing::info!(
-        "Encode: {} Datei(en), {:.0} s, {} Kapitel, Codec {:?} {}k -> {}",
+        "Encode: {} file(s), {:.0} s, {} chapters, codec {:?} {}k -> {}",
         p.files.len(), total, chapters.len(), p.settings.codec, p.settings.bitrate_kbps, out.display()
     );
     tracing::debug!("ffmpeg {}", args.join(" "));
@@ -225,7 +225,7 @@ pub fn encode(p: &Project, progress: &mut dyn FnMut(f64), cancel: &AtomicBool) -
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .context("ffmpeg konnte nicht gestartet werden")?;
+        .context("Could not start ffmpeg")?;
     let tail = Arc::new(Mutex::new(VecDeque::<String>::new()));
     let mut err = child.stderr.take().unwrap();
     let t2 = tail.clone();
@@ -243,8 +243,8 @@ pub fn encode(p: &Project, progress: &mut dyn FnMut(f64), cancel: &AtomicBool) -
             let _ = child.wait();
             let _ = reader.join();
             let _ = std::fs::remove_file(&part);
-            tracing::info!("Encode abgebrochen nach {:.1} s", started.elapsed().as_secs_f64());
-            bail!("Abgebrochen");
+            tracing::info!("Encode cancelled after {:.1} s", started.elapsed().as_secs_f64());
+            bail!("Cancelled");
         }
         if let Some(us) = line.strip_prefix("out_time_us=").and_then(|v| v.trim().parse::<f64>().ok()) {
             if total > 0.0 {
@@ -257,14 +257,14 @@ pub fn encode(p: &Project, progress: &mut dyn FnMut(f64), cancel: &AtomicBool) -
     if !status.success() {
         let _ = std::fs::remove_file(&part);
         let msg = tail.lock().unwrap().iter().cloned().collect::<Vec<_>>().join("\n");
-        bail!("ffmpeg fehlgeschlagen:\n{msg}");
+        bail!("ffmpeg failed:\n{msg}");
     }
     if let Err(e) = write_extra_tags(&part, &p.metadata) {
-        // Die Datei ist ohne diese Zusatz-Tags trotzdem brauchbar.
-        tracing::warn!("Zusatz-Tags (series/series-part/asin/Movement) nicht geschrieben: {e:#}");
+        // The file is still usable without these extra tags.
+        tracing::warn!("Extra tags (series/series-part/asin/movement) not written: {e:#}");
     }
-    std::fs::rename(&part, &out).with_context(|| format!("Konnte {} nicht anlegen", out.display()))?;
+    std::fs::rename(&part, &out).with_context(|| format!("Could not create {}", out.display()))?;
     progress(1.0);
-    tracing::info!("Encode fertig: {} ({:.1} s)", out.display(), started.elapsed().as_secs_f64());
+    tracing::info!("Encode done: {} ({:.1} s)", out.display(), started.elapsed().as_secs_f64());
     Ok(())
 }

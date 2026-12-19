@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Anmelden – Audiobook Creator</title>
+<title>Sign in – Audiobook Creator</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
   :root { color-scheme: light dark; --b:#8886; }
@@ -19,12 +19,23 @@
 <body>
 <form id="f">
   <h1>Audiobook Creator</h1>
-  <label>Benutzer <input id="user" name="username" autocomplete="username" autofocus required></label>
-  <label>Passwort <input id="password" name="password" type="password" autocomplete="current-password" required></label>
-  <button>Anmelden</button>
+  <label><span id="lUser">User</span> <input id="user" name="username" autocomplete="username" autofocus required></label>
+  <label><span id="lPassword">Password</span> <input id="password" name="password" type="password" autocomplete="current-password" required></label>
+  <button id="go">Sign in</button>
   <div id="err" role="alert"></div>
 </form>
 <script>
+  // Same language choice as the app (stored in localStorage, otherwise the browser language).
+  let lang = /^de\b/i.test(navigator.language || '') ? 'de' : 'en';
+  try { const s = localStorage.getItem('abcLang'); if (s === 'de' || s === 'en') lang = s; } catch (e) {}
+  const DE_ERRORS = { 'Wrong user or password': 'Benutzer oder Passwort falsch', 'Could not create a session': 'Sitzung konnte nicht erzeugt werden' };
+  if (lang === 'de') {
+    document.documentElement.lang = 'de';
+    document.title = 'Anmelden – Audiobook Creator';
+    document.getElementById('lUser').textContent = 'Benutzer';
+    document.getElementById('lPassword').textContent = 'Passwort';
+    document.getElementById('go').textContent = 'Anmelden';
+  }
   document.getElementById('f').onsubmit = async e => {
     e.preventDefault();
     const err = document.getElementById('err'); err.textContent = '';
@@ -33,7 +44,7 @@
         body: JSON.stringify({ user: document.getElementById('user').value, password: document.getElementById('password').value }) });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
       location.reload();
-    } catch (x) { err.textContent = x.message; }
+    } catch (x) { err.textContent = lang === 'de' ? DE_ERRORS[x.message] || x.message : x.message; }
   };
 </script>
 </body>

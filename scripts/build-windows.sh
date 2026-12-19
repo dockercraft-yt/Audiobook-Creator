@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Baut den Windows-Installer (NSIS) per Cross-Build im Container (Dockerfile.windows, cargo-xwin).
-# Ergebnis: dist/Audiobook Creator_<Version>_x64-setup.exe
-# Beim ersten Lauf werden das Microsoft-Windows-SDK/CRT (über cargo-xwin, Lizenz: XWIN_ACCEPT_LICENSE=1) und FFmpeg geladen.
+# Builds the Windows installer (NSIS) by cross-building in a container (Dockerfile.windows, cargo-xwin).
+# Result: dist/Audiobook Creator_<version>_x64-setup.exe
+# The first run downloads the Microsoft Windows SDK/CRT (through cargo-xwin, license: XWIN_ACCEPT_LICENSE=1) and FFmpeg.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 C="docker compose -f compose.dev.yml"
 mkdir -p dist
 $C build windows
-# Neue Docker-Volumes gehören root; die Build-Umgebung läuft als normaler Benutzer.
+# New Docker volumes belong to root; the build environment runs as a normal user.
 $C run --rm -u root windows sh -c '[ "$(stat -c %u /xwin)" = "1000" ] || chown -R 1000:1000 /xwin /cargo /work/target'
 $C run --rm windows sh -c 'export PATH=/cargo/bin:$PATH
   command -v cargo-xwin  >/dev/null || cargo install --locked cargo-xwin

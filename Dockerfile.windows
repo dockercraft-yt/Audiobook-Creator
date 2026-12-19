@@ -1,5 +1,5 @@
-# Build-Umgebung für den Windows-Installer (Cross-Build von Linux aus mit cargo-xwin + NSIS).
-# Trixie statt Bookworm: Tauris Installer braucht NSIS >= 3.09 (Win\RestartManager.nsh), Bookworm hat nur 3.08.
+# Build environment for the Windows installer (cross-build from Linux with cargo-xwin + NSIS).
+# Trixie instead of Bookworm: Tauri's installer needs NSIS >= 3.09 (Win\RestartManager.nsh), Bookworm only has 3.08.
 FROM rust:1-trixie
 RUN apt-get update && apt-get install -y --no-install-recommends \
       clang lld llvm nsis curl unzip ca-certificates xz-utils file \

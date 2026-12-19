@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Hauptfenster: Kernfunktionen und native Dateidialoge. Die Programmlogik l\u00e4uft \u00fcber den App-Befehl `api`, es gibt keinen Netzwerk-Server.",
+  "description": "Main window: core features and native file dialogs. The program logic runs through the app command `api`, there is no network server.",
   "windows": [
     "main"
   ],

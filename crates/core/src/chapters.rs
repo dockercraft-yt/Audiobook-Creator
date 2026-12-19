@@ -1,15 +1,15 @@
 use crate::model::{Chapter, SourceFile};
 use std::path::Path;
 
-/// Ein Kapitel pro Quelldatei.
-pub fn from_files(files: &[SourceFile], use_tags: bool) -> Vec<Chapter> {
+/// One chapter per source file. `label` is the word used for untitled chapters ("Chapter").
+pub fn from_files(files: &[SourceFile], use_tags: bool, label: &str) -> Vec<Chapter> {
     let mut t = 0.0;
     files
         .iter()
         .enumerate()
         .map(|(i, f)| {
             let stem = Path::new(&f.path).file_stem().and_then(|s| s.to_str()).map(str::to_string);
-            let title = if use_tags { f.title.clone().or(stem) } else { stem }.unwrap_or_else(|| format!("Kapitel {}", i + 1));
+            let title = if use_tags { f.title.clone().or(stem) } else { stem }.unwrap_or_else(|| format!("{label} {}", i + 1));
             let c = Chapter { title, start: t, end: t + f.duration };
             t += f.duration;
             c
@@ -17,7 +17,7 @@ pub fn from_files(files: &[SourceFile], use_tags: bool) -> Vec<Chapter> {
         .collect()
 }
 
-/// Sortiert nach Start, berechnet Enden und verwirft Kapitel hinter dem Ende.
+/// Sorts by start, computes the ends and drops chapters beyond the end.
 pub fn finalize(mut starts: Vec<(f64, String)>, total: f64) -> Vec<Chapter> {
     starts.sort_by(|a, b| a.0.total_cmp(&b.0));
     starts.retain(|(s, _)| *s >= 0.0 && (*s < total || total <= 0.0));
@@ -31,7 +31,7 @@ pub fn finalize(mut starts: Vec<(f64, String)>, total: f64) -> Vec<Chapter> {
         .collect()
 }
 
-/// "1:02:03.5", "02:03", "123.4" -> Sekunden
+/// "1:02:03.5", "02:03", "123.4" -> seconds
 pub fn parse_timestamp(s: &str) -> Option<f64> {
     let s = s.trim().replace(',', ".");
     if s.is_empty() {
@@ -53,22 +53,22 @@ pub fn format_timestamp(sec: f64) -> String {
     format!("{:02}:{:02}:{:02}.{:03}", ms / 3_600_000, ms / 60_000 % 60, ms / 1000 % 60, ms % 1000)
 }
 
-/// Zeilen wie "00:12:30 Kapitel 2", "[1:02:03] Titel", "12:30 - Titel".
-pub fn parse_text(text: &str) -> Vec<(f64, String)> {
+/// Lines such as "00:12:30 Chapter 2", "[1:02:03] Title", "12:30 - Title".
+pub fn parse_text(text: &str, label: &str) -> Vec<(f64, String)> {
     let mut out = Vec::new();
     for line in text.lines() {
         let line = line.trim().trim_start_matches('[');
         let (tok, rest) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
         let Some(t) = parse_timestamp(tok.trim_end_matches(']')) else { continue };
         let title = rest.trim().trim_start_matches(|c: char| "-–—:|".contains(c) || c.is_whitespace()).trim();
-        let title = if title.is_empty() { format!("Kapitel {}", out.len() + 1) } else { title.to_string() };
+        let title = if title.is_empty() { format!("{label} {}", out.len() + 1) } else { title.to_string() };
         out.push((t, title));
     }
     out
 }
 
-/// CUE-Sheet mit einer FILE-Angabe (INDEX 01 mm:ss:ff, ff = 1/75 s).
-pub fn parse_cue(text: &str) -> Vec<(f64, String)> {
+/// CUE sheet with one FILE entry (INDEX 01 mm:ss:ff, ff = 1/75 s).
+pub fn parse_cue(text: &str, label: &str) -> Vec<(f64, String)> {
     let unquote = |s: &str| s.trim().trim_matches('"').to_string();
     let mut out = Vec::new();
     let (mut in_track, mut title, mut n) = (false, None::<String>, 0);
@@ -83,7 +83,7 @@ pub fn parse_cue(text: &str) -> Vec<(f64, String)> {
         } else if in_track && up.starts_with("INDEX 01 ") {
             let p: Vec<f64> = line[9..].trim().split(':').filter_map(|x| x.parse().ok()).collect();
             if p.len() == 3 {
-                out.push((p[0] * 60.0 + p[1] + p[2] / 75.0, title.take().unwrap_or_else(|| format!("Kapitel {n}"))));
+                out.push((p[0] * 60.0 + p[1] + p[2] / 75.0, title.take().unwrap_or_else(|| format!("{label} {n}"))));
             }
         }
     }
@@ -106,7 +106,7 @@ fn esc(s: &str) -> String {
     o
 }
 
-/// FFMETADATA1-Datei mit globalen Tags und Kapiteln (Millisekunden).
+/// FFMETADATA1 file with global tags and chapters (milliseconds).
 pub fn to_ffmetadata(tags: &[(String, String)], chapters: &[Chapter]) -> String {
     let mut s = String::from(";FFMETADATA1\n");
     for (k, v) in tags {
@@ -137,19 +137,19 @@ mod tests {
 
     #[test]
     fn text_import() {
-        let c = parse_text("[00:00:00] Prolog\n00:12:30 - Kapitel 1\nunsinn\n1:00:00\n");
+        let c = parse_text("[00:00:00] Prologue\n00:12:30 - Chapter 1\nnonsense\n1:00:00\n", "Chapter");
         assert_eq!(c.len(), 3);
-        assert_eq!(c[1], (750.0, "Kapitel 1".to_string()));
-        assert_eq!(c[2].1, "Kapitel 3");
+        assert_eq!(c[1], (750.0, "Chapter 1".to_string()));
+        assert_eq!(c[2].1, "Chapter 3");
     }
 
     #[test]
     fn cue_import() {
-        let cue = "FILE \"a.mp3\" MP3\n  TRACK 01 AUDIO\n    TITLE \"Eins\"\n    INDEX 01 00:00:00\n  TRACK 02 AUDIO\n    TITLE \"Zwei\"\n    INDEX 01 01:30:37\n";
-        let c = parse_cue(cue);
+        let cue = "FILE \"a.mp3\" MP3\n  TRACK 01 AUDIO\n    TITLE \"One\"\n    INDEX 01 00:00:00\n  TRACK 02 AUDIO\n    TITLE \"Two\"\n    INDEX 01 01:30:37\n";
+        let c = parse_cue(cue, "Chapter");
         assert_eq!(c.len(), 2);
         assert!((c[1].0 - (90.0 + 37.0 / 75.0)).abs() < 1e-9);
-        assert_eq!(c[1].1, "Zwei");
+        assert_eq!(c[1].1, "Two");
     }
 
     #[test]

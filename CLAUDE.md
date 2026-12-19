@@ -2,9 +2,12 @@
 
 M4B-Hörbücher erstellen: Kapitel (nach Quelldateien, CUE/Text, aus vorhandener M4B, Audnexus-Abgleich), Cover, Tags
 (Titel, Autor, Erzähler, Serie/Band, ASIN), AAC / Opus / Kopieren mit einstellbarer Bitrate. Läuft als **Desktop-App (Tauri)** und als **Docker-Webserver**.
-Sprache: Deutsch (UI, Doku, Chat). Zusätzlich gelten die globalen Regeln des Nutzers (außerhalb des Repos) (Docker-Tags/Uptime-Kuma erst beim Deployment auf den DockerServer).
+Sprache: **Chat und `CLAUDE.md` auf Deutsch, alles andere im Repo auf Englisch** (Code-Kommentare, Meldungen, Skripte, Workflow, Doku; deutsche Fassung nur `README.de.md`). Die Oberfläche ist zweisprachig EN/DE (Wörterbuch `L`/`t()` in `index.html`, Fehlermeldungen aus Rust sind englisch und werden über `DE_ERRORS` übersetzt – neue Texte immer in beiden Sprachen). Zusätzlich gelten die globalen Regeln des Nutzers (außerhalb des Repos) (Docker-Tags/Uptime-Kuma erst beim Deployment auf den DockerServer).
 
 ## Als Nächstes (Reihenfolge)
+
+**Stand 2026-12-19:** Erledigt sind Punkt 1 (Repo, Zweig `dev`), 2 (MIT, `THIRD-PARTY-NOTICES.md`), 3 (README EN + DE; `CHANGELOG.md` und `docs/ui/*` sind Englisch) und 5 (Oberfläche EN/DE).
+Punkt 4: `.github/workflows/release.yml` ist gebaut (ohne macOS, vom Nutzer so entschieden), aber noch **nie gelaufen** – Probelauf per Pull Request `dev` → `main`; der Merge veröffentlicht v0.1.0. Offen: Punkt 6 (Logo/Icon).
 
 ### Nächste Sitzung (vom Nutzer beschlossen, 2026-12-19)
 
@@ -76,7 +79,7 @@ Entschieden: **HE-AAC entfällt** (braucht `libfdk_aac`). Online-Abgleich liefer
 
 ## Doku pflegen
 
-Bei jeder nennenswerten Änderung `CHANGELOG.md` (Abschnitt `[Unveröffentlicht]`) und, wenn sich Verhalten oder Bedienung ändern, `README.md` mitziehen.
+Bei jeder nennenswerten Änderung `CHANGELOG.md` (Abschnitt `[Unreleased]`, auf Englisch) und, wenn sich Verhalten oder Bedienung ändern, `README.md` **und** `README.de.md` mitziehen (beide mit KI-Hinweis).
 Die Version steht in `VERSION`, `Cargo.toml` (Workspace-Crates) und `src-tauri/tauri.conf.json` – bei einem Versionssprung alle drei gleichzeitig ändern.
 Entschieden (Nutzer): `.env.example` bleibt mit `ABC_AUTH=off` und `ABC_PASSWORD=CHANGEME` wie sie ist – nicht ändern. Die README weist darauf hin, dass man für den Login `ABC_AUTH=on` setzen muss.
 
@@ -139,4 +142,4 @@ docker compose -f compose.dev.yml run --rm -e APPIMAGE_EXTRACT_AND_RUN=1 -e NO_S
 ## Stand der Prüfung
 
 Alle Tests grün (16). Desktop-App und Docker-Oberfläche wurden im echten Fenster bzw. WebKit durchgespielt (hell/dunkel, 1200×860 und 1024×700, Drop, Sortieren,
-Kapitel-Validierung, Online-Dialog, Encode, Abbruch mit Rückfrage, Fertig/Fehler, Tastenkürzel). Nicht in Chrome/Firefox getestet, nicht auf Windows/macOS.
+Kapitel-Validierung, Online-Dialog, Encode, Abbruch mit Rückfrage, Fertig/Fehler, Tastenkürzel). Die Docker-Oberfläche testet der Nutzer in Chrome und Firefox. Nicht auf Windows/macOS getestet.

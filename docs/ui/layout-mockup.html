@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Audiobook Creator – Layout-Mockup</title>
+<title>Audiobook Creator – layout mockup</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!--
-  Layout-Mockup (Klick-Prototyp) für crates/server/web/index.html.
-  Keine Programmlogik: alle Daten sind Demo-Daten, Encoding wird simuliert.
-  Spezifikation: docs/ui/LAYOUT-SPEC.md
+  Layout mockup (clickable prototype) for crates/server/web/index.html.
+  No program logic: all data is demo data, encoding is simulated.
+  Specification: docs/ui/LAYOUT-SPEC.md
 -->
 <style>
   :root {
@@ -100,7 +100,7 @@
   .kind.k-audio { background: var(--accent-soft); color: var(--accent); }
   .entry .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-  /* ---------- Buch (Cover + Metadaten) ---------- */
+  /* ---------- Book (cover + metadata) ---------- */
   .book { display: grid; grid-template-columns: 184px 1fr; gap: 22px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
   .cover { width: 184px; aspect-ratio: 1; border-radius: 8px; border: 1.5px dashed var(--line-strong); display: grid; place-content: center; text-align: center;
     color: var(--muted); font-size: 12px; cursor: pointer; position: relative; overflow: hidden; padding: 12px; }
@@ -120,7 +120,7 @@
   .flash { animation: flash 1.2s ease-out; }
   @keyframes flash { 0% { background: var(--accent-soft); } 100% { background: var(--surface); } }
 
-  /* ---------- Kapitel ---------- */
+  /* ---------- Chapters ---------- */
   .chapters { margin-top: 26px; }
   .tbl { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
   .tbl th { text-align: left; font-weight: 600; font-size: 12px; color: var(--muted); padding: 8px 10px; background: var(--surface-2); border-bottom: 1px solid var(--line); }
@@ -150,7 +150,7 @@
   .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 2px 8px; border-radius: 99px; }
   .badge.ok { background: var(--ok-soft); color: var(--ok); } .badge.warn { background: var(--warn-soft); color: var(--warn); } .badge.err { background: var(--err-soft); color: var(--err); }
 
-  /* ---------- Fußleiste: Kodierung + Ausgabe ---------- */
+  /* ---------- Footer: encoding + output ---------- */
   footer { border-top: 1px solid var(--line); background: var(--surface); padding: 10px 16px; display: grid; grid-template-columns: auto 1fr auto; gap: 10px 18px; align-items: end; }
   .enc { display: flex; gap: 8px; align-items: end; }
   .enc .f { display: flex; flex-direction: column; }
@@ -189,7 +189,7 @@
   .loading { padding: 26px; text-align: center; color: var(--muted); }
   #confirm { width: 380px; }
 
-  /* ---------- Tweaks (nur Mockup) ---------- */
+  /* ---------- Tweaks (mockup only) ---------- */
   .tweaks { position: fixed; right: 12px; bottom: 96px; z-index: 50; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px;
     padding: 10px 12px; box-shadow: 0 8px 28px #0002; font-size: 12px; width: 240px; }
   .tweaks h4 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); display: flex; align-items: center; }
@@ -216,137 +216,137 @@
 </header>
 
 <div class="work">
-  <!-- ================= Quellen ================= -->
+  <!-- ================= Sources ================= -->
   <aside id="aside">
     <div class="tabs" id="tabs" role="tablist" hidden>
-      <button class="tab" role="tab" aria-selected="true" data-tab="project">Projekt</button>
-      <button class="tab" role="tab" aria-selected="false" data-tab="server">Server-Dateien</button>
+      <button class="tab" role="tab" aria-selected="true" data-tab="project">Project</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="server">Server files</button>
     </div>
 
     <section id="paneProject" style="display:flex;flex-direction:column;flex:1;min-height:0">
       <div class="side-h">
-        <div class="sec-h" style="margin:0 0 10px"><h2>Quelldateien</h2></div>
+        <div class="sec-h" style="margin:0 0 10px"><h2>Source files</h2></div>
         <div class="side-actions">
-          <button class="btn native" id="addFiles" title="Strg+O">Dateien …</button>
-          <button class="btn native" id="addFolder">Ordner …</button>
+          <button class="btn native" id="addFiles" title="Ctrl+O">Files …</button>
+          <button class="btn native" id="addFolder">Folder …</button>
         </div>
         <div class="sum" id="sum" hidden><span id="sumCount"></span><span class="time" id="sumDur"></span></div>
       </div>
-      <div class="note" id="mixNote" hidden>Gemischte Formate – „Kopieren" ist dafür nicht möglich.</div>
+      <div class="note" id="mixNote" hidden>Mixed formats – “Copy” is not possible with these.</div>
       <div class="drop" id="drop">
-        <b>Audiodateien oder Ordner hierher ziehen</b>
+        <b>Drag audio files or folders here</b>
         <span>MP3, M4A, M4B, FLAC, OGG, Opus, WAV …</span>
-        <span>Reihenfolge danach per Ziehen ändern</span>
+        <span>Drag to reorder afterwards</span>
       </div>
       <div class="filelist" id="files" hidden></div>
       <div class="side-foot" id="sideFoot" hidden>
-        <span>Natürlich sortiert (2 vor 10)</span>
-        <button class="btn ghost" id="clearFiles">Alle entfernen</button>
+        <span>Sorted naturally (2 before 10)</span>
+        <button class="btn ghost" id="clearFiles">Remove all</button>
       </div>
     </section>
 
     <section id="paneServer" hidden style="display:flex;flex-direction:column;flex:1;min-height:0">
-      <div class="pathbar"><input class="field" id="srvPath" value="/data/hoerbuecher/Der Nebelturm"></div>
+      <div class="pathbar"><input class="field" id="srvPath" value="/data/audiobooks/The Fog Tower"></div>
       <div class="filelist" id="srvList"></div>
-      <div class="side-foot"><span>Klick: Ordner öffnen · Audio hinzufügen · Bild = Cover · .cue/.txt = Kapitel</span></div>
+      <div class="side-foot"><span>Click: open folder · add audio · image = cover · .cue/.txt = chapters</span></div>
     </section>
   </aside>
 
-  <!-- ================= Inhalt ================= -->
+  <!-- ================= Content ================= -->
   <main>
     <div class="sec-h">
-      <h2>Buch</h2>
+      <h2>Book</h2>
       <span class="spacer"></span>
-      <button class="btn" id="openOnline" title="Strg+F">Online abgleichen …</button>
+      <button class="btn" id="openOnline" title="Ctrl+F">Look up online …</button>
     </div>
     <section class="book" id="book">
       <div>
-        <div class="cover" id="cover" tabindex="0" role="button" aria-label="Cover wählen">
-          <span><b style="color:var(--ink)">Cover</b><br>Bild hierher ziehen<br>oder klicken</span>
+        <div class="cover" id="cover" tabindex="0" role="button" aria-label="Choose cover">
+          <span><b style="color:var(--ink)">Cover</b><br>Drag an image here<br>or click</span>
         </div>
         <div class="cover-foot" id="coverFoot">JPG / PNG</div>
       </div>
       <div class="meta-grid">
-        <div class="c4"><label class="lbl" for="m_title">Titel</label><input class="field" id="m_title"></div>
-        <div class="c2"><label class="lbl" for="m_year">Jahr</label><input class="field num" id="m_year" inputmode="numeric"></div>
-        <div class="c3"><label class="lbl" for="m_author">Autor</label><input class="field" id="m_author"></div>
-        <div class="c3"><label class="lbl" for="m_narr">Erzähler</label><input class="field" id="m_narr"></div>
-        <div class="c3"><label class="lbl" for="m_series">Serie</label><input class="field" id="m_series"></div>
-        <div class="c3"><label class="lbl">Band / von</label>
-          <div class="series"><input class="field num" id="m_part" placeholder="2"><span>von</span><input class="field num" id="m_total" placeholder="–"></div></div>
+        <div class="c4"><label class="lbl" for="m_title">Title</label><input class="field" id="m_title"></div>
+        <div class="c2"><label class="lbl" for="m_year">Year</label><input class="field num" id="m_year" inputmode="numeric"></div>
+        <div class="c3"><label class="lbl" for="m_author">Author</label><input class="field" id="m_author"></div>
+        <div class="c3"><label class="lbl" for="m_narr">Narrator</label><input class="field" id="m_narr"></div>
+        <div class="c3"><label class="lbl" for="m_series">Series</label><input class="field" id="m_series"></div>
+        <div class="c3"><label class="lbl">Book / of</label>
+          <div class="series"><input class="field num" id="m_part" placeholder="2"><span>of</span><input class="field num" id="m_total" placeholder="–"></div></div>
         <div class="c3"><label class="lbl" for="m_genre">Genre</label><input class="field" id="m_genre" placeholder="Audiobook"></div>
         <div class="c3"><label class="lbl" for="m_asin">ASIN <span style="opacity:.7">(optional)</span></label><input class="field" id="m_asin"></div>
-        <div class="c6"><label class="lbl" for="m_desc">Beschreibung</label><textarea class="field" id="m_desc" rows="3"></textarea></div>
+        <div class="c6"><label class="lbl" for="m_desc">Description</label><textarea class="field" id="m_desc" rows="3"></textarea></div>
       </div>
     </section>
 
     <section class="chapters">
       <div class="sec-h">
-        <h2>Kapitel</h2>
+        <h2>Chapters</h2>
         <span class="meta" id="chMeta"></span>
         <span id="chBadge"></span>
         <span class="spacer"></span>
-        <button class="btn ghost" id="addCh">+ Kapitel</button>
+        <button class="btn ghost" id="addCh">+ Chapter</button>
         <div class="menu-wrap">
-          <button class="btn" id="chMenuBtn" aria-haspopup="true">Kapitel erzeugen ▾</button>
+          <button class="btn" id="chMenuBtn" aria-haspopup="true">Generate chapters ▾</button>
           <div class="menu" id="chMenu" hidden>
-            <button data-ch="files">Nach Quelldateien<small>Ein Kapitel pro Datei</small></button>
-            <label><input type="checkbox" id="useTags" checked> Titel aus Datei-Tags</label>
-            <button data-ch="media">Aus erster Datei<small>Vorhandene Kapitel (z. B. aus M4B) übernehmen</small></button>
+            <button data-ch="files">From source files<small>One chapter per file</small></button>
+            <label><input type="checkbox" id="useTags" checked> Titles from file tags</label>
+            <button data-ch="media">From first file<small>Take over existing chapters (e.g. from an M4B)</small></button>
             <hr>
-            <button data-ch="paste">Text / CUE einfügen …<small>„00:12:30 Kapitel 1" oder CUE-Sheet</small></button>
-            <button data-ch="file" class="native">Kapitel-Datei öffnen …<small>.cue oder .txt</small></button>
+            <button data-ch="paste">Paste text / CUE …<small>“00:12:30 Chapter 1” or a CUE sheet</small></button>
+            <button data-ch="file" class="native">Open chapter file …<small>.cue or .txt</small></button>
           </div>
         </div>
       </div>
       <div class="paste" id="paste" hidden>
-        <textarea class="field" rows="5" placeholder="00:00:00 Prolog&#10;00:12:30 Kapitel 1&#10;&#10;oder ein CUE-Sheet einfügen"></textarea>
-        <div class="row"><button class="btn ghost" id="pasteCancel">Abbrechen</button><button class="btn primary" id="pasteOk">Übernehmen</button></div>
+        <textarea class="field" rows="5" placeholder="00:00:00 Prologue&#10;00:12:30 Chapter 1&#10;&#10;or paste a CUE sheet"></textarea>
+        <div class="row"><button class="btn ghost" id="pasteCancel">Cancel</button><button class="btn primary" id="pasteOk">Apply</button></div>
       </div>
       <div id="chWrap"></div>
     </section>
   </main>
 </div>
 
-<!-- ================= Fußleiste ================= -->
+<!-- ================= Footer ================= -->
 <footer id="footer"></footer>
 
-<!-- ================= Online-Abgleich ================= -->
+<!-- ================= Online lookup ================= -->
 <dialog id="online">
-  <div class="dlg-h"><h3>Online-Abgleich <span style="font-weight:400;color:var(--muted)">Audible / Audnexus</span></h3>
-    <button class="btn ghost icon" id="onlineClose" aria-label="Schließen">✕</button></div>
+  <div class="dlg-h"><h3>Online lookup <span style="font-weight:400;color:var(--muted)">Audible / Audnexus</span></h3>
+    <button class="btn ghost icon" id="onlineClose" aria-label="Close">✕</button></div>
   <div class="dlg-b">
     <div class="search">
-      <input class="field" id="q" placeholder="Titel, Autor oder ASIN" style="flex:1">
+      <input class="field" id="q" placeholder="Title, author or ASIN" style="flex:1">
       <select class="field" id="region" style="width:auto"><option>de</option><option>us</option><option>uk</option><option>fr</option><option>it</option><option>es</option><option>ca</option><option>au</option><option>jp</option><option>in</option></select>
-      <button class="btn primary" id="doSearch">Suchen</button>
+      <button class="btn primary" id="doSearch">Search</button>
     </div>
     <div id="hits"></div>
   </div>
   <div class="dlg-f">
-    <div class="apply">Übernehmen:
-      <label><input type="checkbox" id="o_meta" checked> Metadaten</label>
+    <div class="apply">Apply:
+      <label><input type="checkbox" id="o_meta" checked> Metadata</label>
       <label><input type="checkbox" id="o_cover" checked> Cover</label>
-      <label><input type="checkbox" id="o_chap" checked> Kapitel</label>
-      <label title="Audible-Dateien beginnen mit ca. 4 s Intro. Fehlt es in deinen Dateien, hier abziehen."><input type="checkbox" id="o_intro"> Intro abziehen</label>
+      <label><input type="checkbox" id="o_chap" checked> Chapters</label>
+      <label title="Audible files start with an intro of about 4 s. If yours have none, subtract it here."><input type="checkbox" id="o_intro"> Subtract intro</label>
     </div>
-    <button class="btn primary" id="applyHit" disabled>Übernehmen</button>
+    <button class="btn primary" id="applyHit" disabled>Apply</button>
   </div>
 </dialog>
 
 <dialog id="confirm">
-  <div class="dlg-b" style="padding:20px 20px 8px"><b>Vorgang abbrechen?</b><p style="color:var(--muted);margin:6px 0 0">Die halb fertige Datei wird verworfen.</p></div>
-  <div class="dlg-f" style="justify-content:flex-end;border:0"><button class="btn" id="cNo">Weiter kodieren</button><button class="btn primary" id="cYes">Abbrechen</button></div>
+  <div class="dlg-b" style="padding:20px 20px 8px"><b>Cancel the conversion?</b><p style="color:var(--muted);margin:6px 0 0">The half-finished file is discarded.</p></div>
+  <div class="dlg-f" style="justify-content:flex-end;border:0"><button class="btn" id="cNo">Keep encoding</button><button class="btn primary" id="cYes">Cancel</button></div>
 </dialog>
 
-<!-- ================= Tweaks (nur Mockup) ================= -->
+<!-- ================= Tweaks (mockup only) ================= -->
 <button class="btn tweaks-toggle" id="twOpen">Mockup-Tweaks</button>
 <div class="tweaks" id="tweaks" hidden>
   <h4><span>Mockup-Tweaks</span><button class="btn ghost icon" id="twClose" style="width:18px;height:18px">✕</button></h4>
-  <div class="r">Modus <select id="twMode"><option value="desktop">Desktop (Tauri)</option><option value="docker">Docker (Browser)</option></select></div>
-  <div class="r">Theme <select id="twTheme"><option value="light">Hell</option><option value="dark">Dunkel</option></select></div>
-  <div class="r">Daten <select id="twData"><option value="empty">Leer</option><option value="filled">Demo-Projekt</option></select></div>
-  <div class="r">Encoding <select id="twFail"><option value="ok">endet erfolgreich</option><option value="err">endet mit Fehler</option></select></div>
+  <div class="r">Mode <select id="twMode"><option value="desktop">Desktop (Tauri)</option><option value="docker">Docker (Browser)</option></select></div>
+  <div class="r">Theme <select id="twTheme"><option value="light">Light</option><option value="dark">Dark</option></select></div>
+  <div class="r">Data <select id="twData"><option value="empty">Empty</option><option value="filled">Demo project</option></select></div>
+  <div class="r">Encoding <select id="twFail"><option value="ok">ends successfully</option><option value="err">ends with an error</option></select></div>
 </div>
 
 <script>
@@ -357,28 +357,28 @@ const parse = t => { const p = t.trim().replace(',', '.').split(':').map(Number)
 const total = () => S.files.reduce((a, f) => a + f.dur, 0);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-// ---------- Demo-Daten (fiktiv) ----------
-const DEMO_FILES = ['01 - Prolog','02 - Der Hafen','03 - Nebel über Kerrow','04 - Die Karte','05 - Leuchtfeuer','06 - Das Archiv','07 - Unter der Treppe','08 - Ebbe','09 - Der Wärter','10 - Stimmen','11 - Flut','12 - Epilog']
+// ---------- Demo data (fictional) ----------
+const DEMO_FILES = ['01 - Prologue','02 - The Harbour','03 - Fog over Kerrow','04 - The Map','05 - Beacon','06 - The Archive','07 - Under the Stairs','08 - Low Tide','09 - The Keeper','10 - Voices','11 - High Tide','12 - Epilogue']
   .map((t, i) => ({ name: t + '.mp3', tag: t.slice(5), codec: 'mp3', ch: 2, sr: 44100, kbps: 128, dur: [612, 1840, 2210, 1975, 2402, 1688, 2050, 1490, 2288, 1932, 2511, 744][i] }));
 const HITS = [
-  { title: 'Der Nebelturm', sub: 'Kerrow-Chroniken 2', author: 'Anna Beispiel', narr: 'Jonas Probe', series: 'Kerrow-Chroniken', part: '2', year: '2024', rt: 21742, lang: 'deutsch', asin: 'B0DEMO0002' },
-  { title: 'Der Nebelturm', sub: 'Gekürzte Lesung', author: 'Anna Beispiel', narr: 'Mara Muster', series: 'Kerrow-Chroniken', part: '2', year: '2024', rt: 15480, lang: 'deutsch', asin: 'B0DEMO0003' },
-  { title: 'The Fog Tower', sub: 'Kerrow Chronicles 2', author: 'Anna Beispiel', narr: 'Sam Sample', series: 'Kerrow Chronicles', part: '2', year: '2023', rt: 22120, lang: 'english', asin: 'B0DEMO0004' },
+  { title: 'The Fog Tower', sub: 'Kerrow Chronicles 2', author: 'Anna Example', narr: 'Jonas Sample', series: 'Kerrow Chronicles', part: '2', year: '2024', rt: 21742, lang: 'german', asin: 'B0DEMO0002' },
+  { title: 'The Fog Tower', sub: 'Abridged reading', author: 'Anna Example', narr: 'Mara Model', series: 'Kerrow Chronicles', part: '2', year: '2024', rt: 15480, lang: 'german', asin: 'B0DEMO0003' },
+  { title: 'The Fog Tower', sub: 'Kerrow Chronicles 2', author: 'Anna Example', narr: 'Sam Sample', series: 'Kerrow Chronicles', part: '2', year: '2023', rt: 22120, lang: 'english', asin: 'B0DEMO0004' },
 ];
 
-// ---------- Quellen ----------
+// ---------- Sources ----------
 function renderFiles() {
   const has = S.files.length > 0;
   $('drop').hidden = has; $('files').hidden = !has; $('sideFoot').hidden = !has; $('sum').hidden = !has;
-  $('sumCount').textContent = `${S.files.length} Datei${S.files.length === 1 ? '' : 'en'}`;
+  $('sumCount').textContent = `${S.files.length} file${S.files.length === 1 ? '' : 's'}`;
   $('sumDur').textContent = fmt(total());
   $('mixNote').hidden = new Set(S.files.map(f => f.codec)).size < 2;
   $('files').innerHTML = S.files.map((f, i) => `
     <div class="file" draggable="true" data-i="${i}" tabindex="0">
-      <span class="grip" title="Ziehen zum Sortieren">⋮⋮</span><span class="idx num">${i+1}</span>
+      <span class="grip" title="Drag to reorder">⋮⋮</span><span class="idx num">${i+1}</span>
       <span class="name" title="${esc(f.name)}">${esc(f.name)}</span><span class="dur time">${fmt(f.dur)}</span>
-      <span></span><span></span><span class="sub">${f.codec} · ${f.ch === 1 ? 'Mono' : 'Stereo'} · ${String(f.sr/1000).replace('.', ',')} kHz · ${f.kbps}k</span>
-      <span class="ops"><button class="btn ghost icon" data-a="up" title="Nach oben">↑</button><button class="btn ghost icon" data-a="down" title="Nach unten">↓</button><button class="btn ghost icon" data-a="del" title="Entfernen">✕</button></span>
+      <span></span><span></span><span class="sub">${f.codec} · ${f.ch === 1 ? 'Mono' : 'Stereo'} · ${String(f.sr/1000)} kHz · ${f.kbps}k</span>
+      <span class="ops"><button class="btn ghost icon" data-a="up" title="Move up">↑</button><button class="btn ghost icon" data-a="down" title="Move down">↓</button><button class="btn ghost icon" data-a="del" title="Remove">✕</button></span>
     </div>`).join('');
   renderCrumb(); renderChapters(); renderFooter();
 }
@@ -395,16 +395,16 @@ $('files').addEventListener('dragstart', e => { const r = e.target.closest('.fil
 $('files').addEventListener('dragover', e => { e.preventDefault(); document.querySelectorAll('.drop-above').forEach(x => x.classList.remove('drop-above')); const r = e.target.closest('.file'); if (r) r.classList.add('drop-above'); });
 $('files').addEventListener('drop', e => { e.preventDefault(); const r = e.target.closest('.file'); if (!r || dragFrom == null) return; const to = +r.dataset.i; const [f] = S.files.splice(dragFrom, 1); S.files.splice(to, 0, f); dragFrom = null; renderFiles(); });
 $('files').addEventListener('dragend', () => { dragFrom = null; document.querySelectorAll('.dragging,.drop-above').forEach(x => x.classList.remove('dragging', 'drop-above')); });
-const addDemo = () => { S.files = DEMO_FILES.map(f => ({...f})); if (!$('m_title').value) $('m_title').value = 'Der Nebelturm'; S.output = S.output || '/home/USERNAME/Hörbücher/Der Nebelturm.m4b'; renderFiles(); };
+const addDemo = () => { S.files = DEMO_FILES.map(f => ({...f})); if (!$('m_title').value) $('m_title').value = 'The Fog Tower'; S.output = S.output || '/home/USERNAME/Audiobooks/The Fog Tower.m4b'; renderFiles(); };
 $('addFiles').onclick = addDemo; $('addFolder').onclick = addDemo; $('drop').onclick = addDemo;
 ['dragenter','dragover'].forEach(t => $('drop').addEventListener(t, e => { e.preventDefault(); $('drop').classList.add('hot'); }));
 ['dragleave','drop'].forEach(t => $('drop').addEventListener(t, e => { e.preventDefault(); $('drop').classList.remove('hot'); if (t === 'drop') addDemo(); }));
 $('clearFiles').onclick = () => { S.files = []; renderFiles(); };
 
-// Server-Browser (nur Docker)
-const SRV = [{n:'..',k:'dir'},{n:'Bonus',k:'dir'},...DEMO_FILES.map(f=>({n:f.name,k:'audio'})),{n:'cover.jpg',k:'image'},{n:'kapitel.cue',k:'chapters'},{n:'info.nfo',k:'other'}];
-const KIND = { dir: 'DIR', audio: 'AUDIO', image: 'BILD', chapters: 'KAP', other: '' };
-$('srvList').innerHTML = SRV.map((e, i) => `<div class="entry" data-i="${i}"><span class="kind k-${e.k}">${KIND[e.k]}</span><span class="name">${esc(e.n)}</span>${e.k==='audio'||(e.k==='dir'&&e.n!=='..')?'<button class="btn ghost icon" title="Hinzufügen">+</button>':'<span></span>'}</div>`).join('');
+// Server browser (Docker only)
+const SRV = [{n:'..',k:'dir'},{n:'Bonus',k:'dir'},...DEMO_FILES.map(f=>({n:f.name,k:'audio'})),{n:'cover.jpg',k:'image'},{n:'chapters.cue',k:'chapters'},{n:'info.nfo',k:'other'}];
+const KIND = { dir: 'DIR', audio: 'AUDIO', image: 'IMG', chapters: 'CH', other: '' };
+$('srvList').innerHTML = SRV.map((e, i) => `<div class="entry" data-i="${i}"><span class="kind k-${e.k}">${KIND[e.k]}</span><span class="name">${esc(e.n)}</span>${e.k==='audio'||(e.k==='dir'&&e.n!=='..')?'<button class="btn ghost icon" title="Add">+</button>':'<span></span>'}</div>`).join('');
 $('srvList').onclick = e => { const t = e.target.closest('.entry'); if (!t) return; const k = SRV[+t.dataset.i].k;
   if (k === 'audio' || e.target.closest('button')) addDemo(); if (k === 'image') setCover(true); if (k === 'chapters') genChapters('files'); };
 $('tabs').onclick = e => { const t = e.target.closest('.tab'); if (!t) return; document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t));
@@ -413,30 +413,30 @@ $('tabs').onclick = e => { const t = e.target.closest('.tab'); if (!t) return; d
 // ---------- Cover ----------
 function setCover(on) {
   S.cover = on; const c = $('cover'); c.classList.toggle('has', on);
-  c.innerHTML = on ? `<div class="art"><div class="t">${esc($('m_title').value || 'Der Nebelturm')}</div><div class="a">${esc($('m_author').value || 'Anna Beispiel')}</div></div><button class="x" title="Cover entfernen">✕</button>`
-                   : `<span><b style="color:var(--ink)">Cover</b><br>Bild hierher ziehen<br>oder klicken</span>`;
+  c.innerHTML = on ? `<div class="art"><div class="t">${esc($('m_title').value || 'The Fog Tower')}</div><div class="a">${esc($('m_author').value || 'Anna Example')}</div></div><button class="x" title="Remove cover">✕</button>`
+                   : `<span><b style="color:var(--ink)">Cover</b><br>Drag an image here<br>or click</span>`;
   $('coverFoot').textContent = on ? 'cover.jpg · 1400 × 1400' : 'JPG / PNG';
 }
 $('cover').onclick = e => { if (e.target.closest('.x')) return setCover(false); if (!S.cover) setCover(true); };
 
-// ---------- Kapitel ----------
+// ---------- Chapters ----------
 function renderChapters() {
   const T = total(), chs = S.chapters;
-  $('chMeta').textContent = chs.length ? `${chs.length} Kapitel` : '';
+  $('chMeta').textContent = chs.length ? `${chs.length} chapter${chs.length === 1 ? '' : 's'}` : '';
   const over = T > 0 && chs.some(c => c.start >= T);
-  $('chBadge').innerHTML = !chs.length ? '' : over ? '<span class="badge err">Kapitel liegt hinter dem Ende</span>'
-    : chs[0].start > 0 ? '<span class="badge warn">Erstes Kapitel beginnt nicht bei 0</span>' : '';
+  $('chBadge').innerHTML = !chs.length ? '' : over ? '<span class="badge err">Chapter is beyond the end</span>'
+    : chs[0].start > 0 ? '<span class="badge warn">First chapter does not start at 0</span>' : '';
   if (!chs.length) {
-    $('chWrap').innerHTML = `<div class="empty">Noch keine Kapitel.<div class="row">
-      <button class="btn" data-ch="files" ${S.files.length ? '' : 'disabled'}>Nach Quelldateien</button>
-      <button class="btn" data-ch="paste">Text / CUE einfügen …</button>
-      <button class="btn" data-ch="online">Online abgleichen …</button></div></div>`; return;
+    $('chWrap').innerHTML = `<div class="empty">No chapters yet.<div class="row">
+      <button class="btn" data-ch="files" ${S.files.length ? '' : 'disabled'}>From source files</button>
+      <button class="btn" data-ch="paste">Paste text / CUE …</button>
+      <button class="btn" data-ch="online">Look up online …</button></div></div>`; return;
   }
-  $('chWrap').innerHTML = `<table class="tbl"><thead><tr><th style="text-align:right">#</th><th>Start</th><th>Titel</th><th style="text-align:right">Länge</th><th></th></tr></thead><tbody>${
+  $('chWrap').innerHTML = `<table class="tbl"><thead><tr><th style="text-align:right">#</th><th>Start</th><th>Title</th><th style="text-align:right">Length</th><th></th></tr></thead><tbody>${
     chs.map((c, i) => { const end = i + 1 < chs.length ? chs[i+1].start : T; const bad = T > 0 && c.start >= T;
       return `<tr class="${bad ? 'bad' : ''}"><td class="n num">${i+1}</td><td class="s"><input class="time" data-f="start" data-i="${i}" value="${fmt(c.start)}"></td>
       <td><input data-f="title" data-i="${i}" value="${esc(c.title)}"></td><td class="l time">${T ? fmt(Math.max(0, end - c.start)) : '–'}</td>
-      <td class="d"><button class="btn ghost icon" data-i="${i}" title="Kapitel löschen">✕</button></td></tr>`; }).join('')}</tbody></table>`;
+      <td class="d"><button class="btn ghost icon" data-i="${i}" title="Delete chapter">✕</button></td></tr>`; }).join('')}</tbody></table>`;
 }
 $('chWrap').addEventListener('change', e => { const t = e.target, c = S.chapters[+t.dataset.i]; if (!c) return;
   if (t.dataset.f === 'title') c.title = t.value; else { const v = parse(t.value); if (v !== null) { c.start = v; S.chapters.sort((a, b) => a.start - b.start); } renderChapters(); } });
@@ -456,20 +456,20 @@ document.addEventListener('click', e => { if (!e.target.closest('.menu-wrap')) $
 $('pasteCancel').onclick = () => $('paste').hidden = true;
 $('pasteOk').onclick = () => { const lines = $('paste').querySelector('textarea').value.split('\n').map(l => l.match(/^\s*([\d:.,]+)\s+(.+)$/)).filter(Boolean);
   if (lines.length) S.chapters = lines.map(m => ({ start: parse(m[1]) ?? 0, title: m[2] })); $('paste').hidden = true; renderChapters(); };
-$('addCh').onclick = () => { const last = S.chapters.at(-1); S.chapters.push({ title: `Kapitel ${S.chapters.length + 1}`, start: last ? last.start + 60 : 0 }); renderChapters(); };
+$('addCh').onclick = () => { const last = S.chapters.at(-1); S.chapters.push({ title: `Chapter ${S.chapters.length + 1}`, start: last ? last.start + 60 : 0 }); renderChapters(); };
 
-// ---------- Online-Abgleich ----------
+// ---------- Online lookup ----------
 function openOnline() { $('q').value = $('m_asin').value || [$('m_title').value, $('m_author').value].filter(Boolean).join(' '); $('online').showModal(); if (!$('q').value) $('q').focus(); else doSearch(); }
 $('openOnline').onclick = openOnline; $('onlineClose').onclick = () => $('online').close();
 function doSearch() {
   S.hit = null; $('applyHit').disabled = true;
-  $('hits').innerHTML = '<div class="loading">Suche …</div>';
+  $('hits').innerHTML = '<div class="loading">Searching …</div>';
   setTimeout(() => {
     const T = total();
     $('hits').innerHTML = '<div class="hits">' + HITS.map((h, i) => { const d = T ? T - h.rt : null;
-      const fit = d == null ? '' : Math.abs(d) < 5 ? '<span class="badge ok">Laufzeit passt</span>' : `<span class="badge warn">${d > 0 ? 'Dateien +' : 'Dateien −'}${fmt(Math.abs(d))}</span>`;
+      const fit = d == null ? '' : Math.abs(d) < 5 ? '<span class="badge ok">Runtime matches</span>' : `<span class="badge warn">${d > 0 ? 'Files +' : 'Files −'}${fmt(Math.abs(d))}</span>`;
       return `<div class="hit" data-i="${i}"><div class="thumb"></div><div><div class="t">${esc(h.title)} <span style="font-weight:400;color:var(--muted)">– ${esc(h.sub)}</span></div>
-        <div class="m">${esc(h.author)} · Sprecher: ${esc(h.narr)} · ${esc(h.series)} ${h.part} · ${h.year} · ${h.lang}</div></div>
+        <div class="m">${esc(h.author)} · Narrator: ${esc(h.narr)} · ${esc(h.series)} ${h.part} · ${h.year} · ${h.lang}</div></div>
         <div class="rt"><span class="time">${fmt(h.rt)}</span>${fit}</div></div>`; }).join('') + '</div>';
   }, 450);
 }
@@ -480,14 +480,14 @@ $('applyHit').onclick = () => applyHit();
 function applyHit() {
   const h = S.hit; if (!h) return;
   if ($('o_meta').checked) { Object.entries({ m_title: h.title, m_author: h.author, m_narr: h.narr, m_series: h.series, m_part: h.part, m_year: h.year, m_asin: h.asin,
-    m_desc: 'Demo-Beschreibung: Zweiter Band der Kerrow-Chroniken. Platzhaltertext aus dem Mockup.' }).forEach(([k, v]) => $(k).value = v);
+    m_desc: 'Demo description: second book of the Kerrow Chronicles. Placeholder text from the mockup.' }).forEach(([k, v]) => $(k).value = v);
     $('book').classList.remove('flash'); void $('book').offsetWidth; $('book').classList.add('flash'); }
   if ($('o_cover').checked) setCover(true);
-  if ($('o_chap').checked) { const sh = $('o_intro').checked ? 4 : 0; const n = 14; S.chapters = Array.from({ length: n }, (_, i) => ({ title: i === 0 ? 'Eröffnungscredits' : i === n-1 ? 'Abspann' : `Kapitel ${i}`, start: Math.max(0, Math.round(i * h.rt / n) - (i ? sh : 0)) })); }
+  if ($('o_chap').checked) { const sh = $('o_intro').checked ? 4 : 0; const n = 14; S.chapters = Array.from({ length: n }, (_, i) => ({ title: i === 0 ? 'Opening credits' : i === n-1 ? 'End credits' : `Chapter ${i}`, start: Math.max(0, Math.round(i * h.rt / n) - (i ? sh : 0)) })); }
   if ($('online').open) $('online').close(); renderCrumb(); renderChapters();
 }
 
-// ---------- Fußleiste / Encoding ----------
+// ---------- Footer / encoding ----------
 function renderCrumb() { const t = $('m_title').value; $('crumb').textContent = t ? `· ${t}${S.files.length ? ' · ' + fmt(total()) : ''}` : ''; }
 ['m_title','m_author'].forEach(id => $(id).addEventListener('input', () => { renderCrumb(); if (S.cover) setCover(true); }));
 function renderFooter() {
@@ -495,31 +495,31 @@ function renderFooter() {
   if (e && e.state === 'running') {
     const el = (Date.now() - e.t0) / 1000, eta = e.p > .02 ? el / e.p - el : null;
     $('footer').innerHTML = `<div class="progress"><div class="bar"><i style="width:${(e.p*100).toFixed(1)}%"></i></div>
-      <span class="num"><b>${Math.round(e.p*100)} %</b> <span style="color:var(--muted)">· ${fmt(el)} vergangen${eta != null ? ' · noch ca. ' + fmt(eta) : ''}</span></span>
-      <button class="btn" id="stop">Abbrechen</button></div>`;
+      <span class="num"><b>${Math.round(e.p*100)} %</b> <span style="color:var(--muted)">· ${fmt(el)} elapsed${eta != null ? ' · about ' + fmt(eta) + ' left' : ''}</span></span>
+      <button class="btn" id="stop">Cancel</button></div>`;
     $('stop').onclick = () => $('confirm').showModal(); return;
   }
   const ready = S.files.length > 0 && S.output;
-  const result = !e ? '' : e.state === 'done' ? `<div class="result ok"><b>Fertig</b><span class="msg">${esc(S.output)}</span><button class="btn ghost" data-r>OK</button></div>`
-    : e.state === 'error' ? `<div class="result err"><b>Fehler</b><span class="msg"><pre>ffmpeg: Invalid data found when processing input (04 - Die Karte.mp3)</pre></span><button class="btn ghost" data-r>OK</button></div>`
-    : `<div class="result cancel"><b>Abgebrochen</b><span class="msg">Es wurde keine Datei geschrieben.</span><button class="btn ghost" data-r>OK</button></div>`;
+  const result = !e ? '' : e.state === 'done' ? `<div class="result ok"><b>Done</b><span class="msg">${esc(S.output)}</span><button class="btn ghost" data-r>OK</button></div>`
+    : e.state === 'error' ? `<div class="result err"><b>Error</b><span class="msg"><pre>ffmpeg: Invalid data found when processing input (04 - The Map.mp3)</pre></span><button class="btn ghost" data-r>OK</button></div>`
+    : `<div class="result cancel"><b>Cancelled</b><span class="msg">No file was written.</span><button class="btn ghost" data-r>OK</button></div>`;
   $('footer').innerHTML = result + `
     <div class="enc">
-      <div class="f"><label class="lbl">Codec</label><select class="field" id="codec"><option value="aac">AAC-LC</option><option value="opus">Opus (kein Apple Books)</option><option value="copy">Kopieren (ohne Neukodierung)</option></select></div>
+      <div class="f"><label class="lbl">Codec</label><select class="field" id="codec"><option value="aac">AAC-LC</option><option value="opus">Opus (no Apple Books)</option><option value="copy">Copy (no re-encoding)</option></select></div>
       <div class="f"><label class="lbl">Bitrate</label><select class="field" id="br" ${copy ? 'disabled' : ''}>${[32,48,64,96,128,192].map(b => `<option value="${b}" ${b == st.br ? 'selected' : ''}>${b} kbps</option>`).join('')}</select></div>
-      <div class="f"><label class="lbl">Kanäle</label><select class="field" id="ch" ${copy ? 'disabled' : ''}><option value="">wie Quelle</option><option value="1">Mono</option><option value="2">Stereo</option></select></div>
-      <div class="f"><label class="lbl">Samplerate</label><select class="field" id="sr" ${copy ? 'disabled' : ''}><option value="">wie Quelle</option><option>22050</option><option>44100</option><option>48000</option></select></div>
-      <span style="color:var(--muted);font-size:12px;padding-bottom:7px" class="num" title="Geschätzte Dateigröße">${S.files.length && !copy ? '≈ ' + Math.round(total() * st.br / 8 / 1024) + ' MB' : ''}</span>
+      <div class="f"><label class="lbl">Channels</label><select class="field" id="ch" ${copy ? 'disabled' : ''}><option value="">as source</option><option value="1">Mono</option><option value="2">Stereo</option></select></div>
+      <div class="f"><label class="lbl">Sample rate</label><select class="field" id="sr" ${copy ? 'disabled' : ''}><option value="">as source</option><option>22050</option><option>44100</option><option>48000</option></select></div>
+      <span style="color:var(--muted);font-size:12px;padding-bottom:7px" class="num" title="Estimated file size">${S.files.length && !copy ? '≈ ' + Math.round(total() * st.br / 8 / 1024) + ' MB' : ''}</span>
     </div>
-    <div class="out"><div class="f"><label class="lbl">Ausgabe</label><input class="field" id="out" placeholder="/pfad/zum/Buch.m4b" value="${esc(S.output)}"></div>
-      <button class="btn native" id="saveAs">Speichern unter …</button></div>
-    <div class="run"><button class="btn primary big" id="go" ${ready ? '' : 'disabled'} title="Strg+Enter">Hörbuch erstellen</button></div>`;
+    <div class="out"><div class="f"><label class="lbl">Output</label><input class="field" id="out" placeholder="/path/to/Book.m4b" value="${esc(S.output)}"></div>
+      <button class="btn native" id="saveAs">Save as …</button></div>
+    <div class="run"><button class="btn primary big" id="go" ${ready ? '' : 'disabled'} title="Ctrl+Enter">Create audiobook</button></div>`;
   $('codec').value = st.codec; $('ch').value = st.ch; $('sr').value = st.sr;
   $('codec').onchange = ev => { st.codec = ev.target.value; renderFooter(); };
   $('br').onchange = ev => { st.br = +ev.target.value; renderFooter(); };
   $('ch').onchange = ev => st.ch = ev.target.value; $('sr').onchange = ev => st.sr = ev.target.value;
   $('out').oninput = ev => { S.output = ev.target.value; $('go').disabled = !(S.files.length && S.output); };
-  $('saveAs').onclick = () => { S.output = '/home/USERNAME/Hörbücher/' + ($('m_title').value || 'Hörbuch') + '.m4b'; renderFooter(); };
+  $('saveAs').onclick = () => { S.output = '/home/USERNAME/Audiobooks/' + ($('m_title').value || 'Audiobook') + '.m4b'; renderFooter(); };
   $('go').onclick = start;
   document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { S.enc = null; renderFooter(); });
   applyMode();
@@ -534,10 +534,10 @@ function start() {
 function finish(state) { clearInterval(timer); S.enc = { state }; setBusy(false); renderFooter(); }
 $('cNo').onclick = () => $('confirm').close();
 $('cYes').onclick = () => { $('confirm').close(); finish('cancelled'); };
-// Während des Kodierens ist das Projekt gesperrt (Änderungen würden nicht mehr wirken).
+// The project is locked while encoding (changes would no longer have any effect).
 function setBusy(b) { document.querySelectorAll('aside button, aside input, main button, main input, main textarea').forEach(x => x.disabled = b); }
 
-// ---------- Tastatur ----------
+// ---------- Keyboard ----------
 document.addEventListener('keydown', e => {
   if (!e.ctrlKey && !e.metaKey) return;
   if (e.key === 'o') { e.preventDefault(); addDemo(); }
@@ -545,7 +545,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && $('go') && !$('go').disabled) { e.preventDefault(); start(); }
 });
 
-// ---------- Tweaks (nur Mockup) ----------
+// ---------- Tweaks (mockup only) ----------
 function applyMode() {
   const docker = S.mode === 'docker';
   $('modeTag').textContent = docker ? 'Docker · Browser' : 'Desktop';

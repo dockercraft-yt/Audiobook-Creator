@@ -1,4 +1,4 @@
-//! Server-Hülle: HTTP-Zugriff (Docker) auf den transportunabhängigen Verteiler in `api.rs`.
+//! Server shell: HTTP access (Docker) to the transport-independent dispatcher in `api.rs`.
 mod api;
 mod auth;
 pub use api::Api;
@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use audiobook_core::{encode, probe};
 
-/// `POST /api/<befehl>` mit JSON-Körper. (JSON-Pflicht schützt zusätzlich vor Formular-Anfragen fremder Webseiten.)
+/// `POST /api/<command>` with a JSON body. (Requiring JSON also protects against form requests from other websites.)
 async fn rpc(State(api): State<Api>, AxPath(cmd): AxPath<String>, Json(args): Json<Value>) -> Response {
     match api.call(&cmd, args).await {
         Ok(v) => Json(v).into_response(),
@@ -22,12 +22,12 @@ async fn rpc(State(api): State<Api>, AxPath(cmd): AxPath<String>, Json(args): Js
     }
 }
 
-/// Baut den Router. `root` beschränkt Dateizugriffe auf einen Ordner (Docker); `None` = unbeschränkt.
+/// Builds the router. `root` restricts file access to one folder (Docker); `None` = unrestricted.
 pub fn router(root: Option<PathBuf>) -> anyhow::Result<Router> {
     router_with(root, None)
 }
 
-/// Wie [`router`], optional mit Zugangsschutz (Anmeldeseite mit Sitzung, siehe `auth.rs`).
+/// Like [`router`], optionally with access protection (login page with session, see `auth.rs`).
 pub fn router_with(root: Option<PathBuf>, auth: Option<Credentials>) -> anyhow::Result<Router> {
     let api = Api::new(root)?;
     let router = match auth.filter(|c| !c.password.is_empty()) {
@@ -41,7 +41,7 @@ pub fn router_with(root: Option<PathBuf>, auth: Option<Credentials>) -> anyhow::
     ))
 }
 
-/// Wertet `ABC_AUTH` aus: `off`, `false`, `no`, `0` oder `aus` schalten den Login komplett ab (alles andere = an).
+/// Evaluates `ABC_AUTH`: `off`, `false`, `no`, `0` (also German `aus`, `nein`) switch the login off (anything else = on).
 pub fn auth_disabled(value: Option<&str>) -> bool {
     value.map_or(false, |v| matches!(v.trim().to_lowercase().as_str(), "off" | "false" | "no" | "0" | "aus" | "nein"))
 }
@@ -55,7 +55,7 @@ mod switch_tests {
         for v in ["off", "OFF", " false ", "no", "0", "aus", "Nein"] {
             assert!(auth_disabled(Some(v)), "{v}");
         }
-        for v in ["on", "true", "1", "", "ja", "irgendwas"] {
+        for v in ["on", "true", "1", "", "yes", "anything"] {
             assert!(!auth_disabled(Some(v)), "{v}");
         }
         assert!(!auth_disabled(None));
@@ -67,8 +67,8 @@ pub async fn serve(listener: tokio::net::TcpListener, router: Router) -> anyhow:
     Ok(())
 }
 
-/// Logging einrichten: stderr plus optional Logdatei. Pegel über `ABC_LOG` (z. B. `debug`, `audiobook_core=debug`).
-/// Eine Logdatei über 5 MB wird beim Start nach `<name>.old` verschoben.
+/// Sets up logging: stderr plus an optional log file. Level via `ABC_LOG` (e.g. `debug`, `audiobook_core=debug`).
+/// A log file over 5 MB is moved to `<name>.old` at start.
 pub fn init_logging(file: Option<&Path>) {
     use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
     let filter = EnvFilter::try_from_env("ABC_LOG").unwrap_or_else(|_| EnvFilter::new("info"));
@@ -82,7 +82,7 @@ pub fn init_logging(file: Option<&Path>) {
         match std::fs::OpenOptions::new().create(true).append(true).open(p) {
             Ok(f) => Some(tracing_subscriber::fmt::layer().with_ansi(false).with_writer(Arc::new(f))),
             Err(e) => {
-                eprintln!("Logdatei {} nicht nutzbar: {e}", p.display());
+                eprintln!("Log file {} not usable: {e}", p.display());
                 None
             }
         }
@@ -93,7 +93,7 @@ pub fn init_logging(file: Option<&Path>) {
         .with(file_layer)
         .try_init();
     tracing::info!(
-        "Audiobook Creator {} gestartet (ffmpeg: {}, ffprobe: {})",
+        "Audiobook Creator {} started (ffmpeg: {}, ffprobe: {})",
         env!("CARGO_PKG_VERSION"), encode::ffmpeg_bin(), probe::ffprobe_bin()
     );
 }

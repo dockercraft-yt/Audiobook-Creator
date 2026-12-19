@@ -5,7 +5,7 @@ use std::sync::atomic::AtomicBool;
 fn gen(dir: &std::path::Path, name: &str, secs: u32, rate: u32, ch: u32, ext: &str) -> String {
     let p = dir.join(format!("{name}.{ext}")).display().to_string();
     let ok = Command::new("ffmpeg")
-        .args(["-v", "error", "-y", "-f", "lavfi", "-i", &format!("sine=frequency=440:duration={secs}:sample_rate={rate}"), "-ac", &ch.to_string(), "-metadata", &format!("title=Titel {name}"), &p])
+        .args(["-v", "error", "-y", "-f", "lavfi", "-i", &format!("sine=frequency=440:duration={secs}:sample_rate={rate}"), "-ac", &ch.to_string(), "-metadata", &format!("title=Title {name}"), &p])
         .status().unwrap().success();
     assert!(ok);
     p
@@ -15,9 +15,9 @@ fn project(dir: &std::path::Path, files: Vec<SourceFile>, settings: EncodeSettin
     let cover = dir.join("cover.png").display().to_string();
     assert!(Command::new("ffmpeg").args(["-v", "error", "-y", "-f", "lavfi", "-i", "color=red:s=64x64", "-frames:v", "1", &cover]).status().unwrap().success());
     Project {
-        chapters: chapters::from_files(&files, true),
+        chapters: chapters::from_files(&files, true, "Chapter"),
         files,
-        metadata: Metadata { title: "Testbuch".into(), author: "Autor A".into(), narrator: "Sprecher S".into(), series: "Reihe".into(), series_part: "2".into(), series_total: Some(5), asin: "B0067JVXDG".into(), ..Default::default() },
+        metadata: Metadata { title: "Test book".into(), author: "Author A".into(), narrator: "Narrator S".into(), series: "Saga".into(), series_part: "2".into(), series_total: Some(5), asin: "B0067JVXDG".into(), ..Default::default() },
         cover: Some(cover),
         settings,
         output: dir.join(out).display().to_string(),
@@ -38,33 +38,33 @@ fn tmp(name: &str) -> std::path::PathBuf {
 #[test]
 fn aac_mixed_inputs() {
     let d = tmp("aac");
-    // unterschiedliche Samplerate/Kanäle -> filter_complex-Pfad
+    // different sample rate/channels -> filter_complex path
     let files = vec![probe::probe_file(&gen(&d, "a", 3, 44100, 2, "mp3")).unwrap(), probe::probe_file(&gen(&d, "b", 2, 22050, 1, "mp3")).unwrap()];
     let p = project(&d, files, EncodeSettings { codec: Codec::Aac, bitrate_kbps: 48, channels: Some(1), sample_rate: None }, "out.m4b");
     encode::encode(&p, &mut |_| {}, &AtomicBool::new(false)).unwrap();
     let j = ffprobe_json(&p.output);
     assert_eq!(j["chapters"].as_array().unwrap().len(), 2);
     let tags = &j["format"]["tags"];
-    assert_eq!(tags["title"], "Testbuch");
-    assert_eq!(tags["artist"], "Autor A");
-    assert_eq!(tags["composer"], "Sprecher S");
-    assert_eq!(tags["series"], "Reihe");
+    assert_eq!(tags["title"], "Test book");
+    assert_eq!(tags["artist"], "Author A");
+    assert_eq!(tags["composer"], "Narrator S");
+    assert_eq!(tags["series"], "Saga");
     assert_eq!(tags["series-part"], "2");
     assert_eq!(tags["asin"], "B0067JVXDG");
-    assert_eq!(tags["show"], "Reihe");
-    assert_eq!(tags["grouping"], "Reihe #2");
+    assert_eq!(tags["show"], "Saga");
+    assert_eq!(tags["grouping"], "Saga #2");
     assert_eq!(j["format"]["tags"]["major_brand"], "M4B ");
     assert_eq!(tags["track"], "2/5");
     assert!(j["format"]["format_name"].as_str().unwrap().contains("mp4"));
     assert!(j["streams"].as_array().unwrap().iter().any(|s| s["codec_name"] == "png" || s["codec_name"] == "mjpeg"));
     assert!((j["format"]["duration"].as_str().unwrap().parse::<f64>().unwrap() - 5.0).abs() < 0.3);
     assert_eq!(j["streams"][0]["channels"], 1);
-    // Nach dem Nachschreiben der Tags muss alles andere noch intakt sein.
+    // After rewriting the tags everything else must still be intact.
     let t = mp4ameta::Tag::read_from_path(&p.output).unwrap();
-    assert_eq!((t.movement(), t.movement_index(), t.movement_count(), t.show_movement()), (Some("Reihe"), Some(2), Some(5), true));
-    assert!(t.artwork().is_some(), "Cover fehlt");
+    assert_eq!((t.movement(), t.movement_index(), t.movement_count(), t.show_movement()), (Some("Saga"), Some(2), Some(5), true));
+    assert!(t.artwork().is_some(), "cover missing");
     let dec = Command::new("ffmpeg").args(["-v", "error", "-i", &p.output, "-f", "null", "-"]).output().unwrap();
-    assert!(dec.status.success() && dec.stderr.is_empty(), "Audio nicht dekodierbar: {}", String::from_utf8_lossy(&dec.stderr));
+    assert!(dec.status.success() && dec.stderr.is_empty(), "audio cannot be decoded: {}", String::from_utf8_lossy(&dec.stderr));
 }
 
 #[test]
@@ -91,7 +91,7 @@ fn audio_md5(path: &str) -> String {
 #[test]
 fn series_tags_do_not_change_audio() {
     let d = tmp("md5");
-    // 3 Minuten: Audiodaten liegen deutlich hinter dem moov-Atom und müssen beim Nachschreiben korrekt verschoben werden.
+    // 3 minutes: the audio data lies well behind the moov atom and must be moved correctly when rewriting.
     let files = vec![probe::probe_file(&gen(&d, "a", 120, 44100, 2, "mp3")).unwrap(), probe::probe_file(&gen(&d, "b", 60, 44100, 2, "mp3")).unwrap()];
     let st = EncodeSettings { codec: Codec::Aac, bitrate_kbps: 64, channels: None, sample_rate: None };
     let with = project(&d, files.clone(), st.clone(), "with.m4b");
@@ -99,9 +99,9 @@ fn series_tags_do_not_change_audio() {
     without.metadata.series = String::new();
     encode::encode(&with, &mut |_| {}, &AtomicBool::new(false)).unwrap();
     encode::encode(&without, &mut |_| {}, &AtomicBool::new(false)).unwrap();
-    assert_eq!(ffprobe_json(&with.output)["format"]["tags"]["series"], "Reihe");
+    assert_eq!(ffprobe_json(&with.output)["format"]["tags"]["series"], "Saga");
     assert!(ffprobe_json(&without.output)["format"]["tags"]["series"].is_null());
-    assert_eq!(ffprobe_json(&without.output)["format"]["tags"]["asin"], "B0067JVXDG"); // ASIN auch ohne Serie
+    assert_eq!(ffprobe_json(&without.output)["format"]["tags"]["asin"], "B0067JVXDG"); // ASIN also without a series
     assert_eq!(audio_md5(&with.output), audio_md5(&without.output));
     assert_eq!(ffprobe_json(&with.output)["chapters"].as_array().unwrap().len(), 2);
 }

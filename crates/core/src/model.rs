@@ -12,7 +12,7 @@ pub struct SourceFile {
     pub sample_rate: u32,
 }
 
-/// Zeiten in Sekunden. `end` wird beim Encodieren aus dem Start des Folgekapitels berechnet.
+/// Times in seconds. `end` is computed from the start of the following chapter when encoding.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(default)]
 pub struct Chapter {
@@ -28,13 +28,13 @@ pub struct Metadata {
     pub author: String,
     pub narrator: String,
     pub series: String,
-    /// Band, z. B. "2" oder "2.5"
+    /// Book number in the series, e.g. "2" or "2.5"
     pub series_part: String,
     pub series_total: Option<u32>,
     pub year: String,
     pub genre: String,
     pub description: String,
-    /// Audible-ASIN (optional), wird als freies Tag `asin` geschrieben
+    /// Audible ASIN (optional), written as the freeform tag `asin`
     pub asin: String,
 }
 
@@ -52,7 +52,7 @@ pub enum Codec {
 pub struct EncodeSettings {
     pub codec: Codec,
     pub bitrate_kbps: u32,
-    /// 1 = Mono, 2 = Stereo, None = wie Quelle
+    /// 1 = mono, 2 = stereo, None = as source
     pub channels: Option<u32>,
     pub sample_rate: Option<u32>,
 }

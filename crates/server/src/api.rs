@@ -1,5 +1,5 @@
-//! Transportunabhängige Programmlogik: ein Verteiler `Api::call(befehl, args)`.
-//! Docker nutzt ihn über HTTP (`lib.rs`), die Desktop-App direkt über einen Tauri-Befehl.
+//! Transport-independent program logic: one dispatcher `Api::call(command, args)`.
+//! Docker uses it over HTTP (`lib.rs`), the desktop app directly through a Tauri command.
 use anyhow::{anyhow, bail, Result};
 use audiobook_core::{chapters, encode, model::*, online, probe};
 use base64::Engine;
@@ -36,7 +36,7 @@ fn ext(p: &Path) -> String {
     p.extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase()
 }
 
-/// Natürliche Sortierung: "2" < "10", ohne Groß/Kleinschreibung.
+/// Natural sort order: "2" < "10", ignoring case.
 fn natural(a: &str, b: &str) -> Ord_ {
     let chunks = |s: &str| {
         let mut v: Vec<(bool, String)> = Vec::new();
@@ -66,16 +66,16 @@ fn natural(a: &str, b: &str) -> Ord_ {
 
 fn check(app: &App, p: &str) -> anyhow::Result<PathBuf> {
     let path = PathBuf::from(p);
-    // Heruntergeladene Cover liegen im Cache-Ordner und sind immer erlaubt.
+    // Downloaded covers are in the cache folder and are always allowed.
     if path.parent() == Some(app.covers.as_path()) && !p.contains("..") {
         return Ok(path);
     }
     if let Some(root) = &app.root {
-        // Existierenden Anteil kanonisieren (Ausgabedateien existieren noch nicht).
+        // Canonicalize the part that exists (output files do not exist yet).
         let base = if path.exists() { path.clone() } else { path.parent().map(Path::to_path_buf).unwrap_or_default() };
         let c = base.canonicalize()?;
         if !c.starts_with(root) {
-            anyhow::bail!("Pfad liegt außerhalb von {}", root.display());
+            anyhow::bail!("Path is outside of {}", root.display());
         }
     }
     Ok(path)
@@ -95,14 +95,14 @@ fn collect_audio(p: &Path, out: &mut Vec<String>) {
 
 
 fn de<T: DeserializeOwned>(v: Value) -> Result<T> {
-    serde_json::from_value(v).map_err(|e| anyhow!("Ungültige Parameter: {e}"))
+    serde_json::from_value(v).map_err(|e| anyhow!("Invalid parameters: {e}"))
 }
 
 #[derive(Clone)]
 pub struct Api(Arc<App>);
 
 impl Api {
-    /// `root` beschränkt Dateizugriffe auf einen Ordner (Docker); `None` = unbeschränkt (Desktop).
+    /// `root` restricts file access to one folder (Docker); `None` = unrestricted (desktop).
     pub fn new(root: Option<PathBuf>) -> Result<Api> {
         let root = root.map(|r| r.canonicalize()).transpose()?;
         let covers = std::env::temp_dir().join(format!("abc-covers-{}", std::process::id()));
@@ -110,13 +110,13 @@ impl Api {
         Ok(Api(Arc::new(App { root, covers, ..Default::default() })))
     }
 
-    /// Bricht alle laufenden Konvertierungen ab (z. B. beim Abmelden). Gibt die Anzahl zurück.
+    /// Cancels all running conversions (e.g. on sign-out). Returns how many.
     pub fn cancel_all(&self) -> usize {
         let jobs = self.0.jobs.lock().unwrap();
         let mut n = 0;
         for (id, j) in jobs.iter().filter(|(_, j)| j.state == "running") {
             j.cancel.store(true, Ordering::Relaxed);
-            tracing::info!("Job {id}: Abbruch angefordert");
+            tracing::info!("Job {id}: cancel requested");
             n += 1;
         }
         n
@@ -137,10 +137,10 @@ impl Api {
             "encode" => start_encode(a, de(args)?).await,
             "job" => job(a, de(args)?),
             "cancel" => cancel(a, de(args)?),
-            _ => Err(anyhow!("Unbekannter Befehl {cmd}")),
+            _ => Err(anyhow!("Unknown command {cmd}")),
         };
         if let Err(e) = &r {
-            tracing::warn!("API-Fehler ({cmd}): {e:#}");
+            tracing::warn!("API error ({cmd}): {e:#}");
         }
         r
     }
@@ -185,12 +185,12 @@ struct Paths {
 }
 
 async fn probe_files(app: &App, b: Paths) -> Result<Value> {
-    tracing::info!("Quellen einlesen: {} Pfad(e)", b.paths.len());
+    tracing::info!("Reading sources: {} path(s)", b.paths.len());
     let mut list = Vec::new();
     for p in &b.paths {
         collect_audio(&check(app, p)?, &mut list);
     }
-    tracing::info!("{} Audiodatei(en) gefunden", list.len());
+    tracing::info!("{} audio file(s) found", list.len());
     let files = tokio::task::spawn_blocking(move || list.iter().map(|p| probe::probe_file(p)).collect::<Result<Vec<_>>>()).await??;
     Ok(serde_json::to_value(files)?)
 }
@@ -200,54 +200,63 @@ struct FromFiles {
     files: Vec<SourceFile>,
     #[serde(default)]
     use_tags: bool,
+    /// Word for generated chapter titles in the language of the UI ("Chapter", "Kapitel").
+    chapter_label: Option<String>,
 }
+/// Default word for generated chapter titles.
+fn label(l: &Option<String>) -> &str {
+    l.as_deref().filter(|l| !l.trim().is_empty()).unwrap_or("Chapter")
+}
+
 fn chapters_files(b: FromFiles) -> Result<Value> {
-    Ok(serde_json::to_value(chapters::from_files(&b.files, b.use_tags))?)
+    Ok(serde_json::to_value(chapters::from_files(&b.files, b.use_tags, label(&b.chapter_label)))?)
 }
 
 #[derive(Deserialize)]
 struct Import {
     /// "cue" | "text" | "media"
     kind: String,
-    /// Inhalt (cue/text) oder Pfad (media bzw. cue/text-Datei, wenn `path` gesetzt)
+    /// Content (cue/text) or path (media, or a cue/text file if `path` is set)
     content: Option<String>,
     path: Option<String>,
     total: f64,
+    chapter_label: Option<String>,
 }
 async fn chapters_import(app: &App, b: Import) -> Result<Value> {
     let text = || -> Result<String> {
         match (&b.content, &b.path) {
             (Some(c), _) => Ok(c.clone()),
             (None, Some(p)) => Ok(String::from_utf8_lossy(&std::fs::read(check(app, p)?)?).to_string()),
-            _ => bail!("Weder Inhalt noch Pfad angegeben"),
+            _ => bail!("Neither content nor path given"),
         }
     };
     let starts = match b.kind.as_str() {
-        "cue" => chapters::parse_cue(&text()?),
-        "text" => chapters::parse_text(&text()?),
+        "cue" => chapters::parse_cue(&text()?, label(&b.chapter_label)),
+        "text" => chapters::parse_text(&text()?, label(&b.chapter_label)),
         "media" => {
             let p = check(app, b.path.as_deref().unwrap_or(""))?.display().to_string();
-            tokio::task::spawn_blocking(move || probe::probe_chapters(&p)).await??
+            let word = label(&b.chapter_label).to_string();
+            tokio::task::spawn_blocking(move || probe::probe_chapters(&p, &word)).await??
         }
-        k => bail!("Unbekannte Importart {k}"),
+        k => bail!("Unknown import type {k}"),
     };
-    tracing::info!("Kapitel-Import ({}): {} Kapitel", b.kind, starts.len());
+    tracing::info!("Chapter import ({}): {} chapters", b.kind, starts.len());
     if starts.is_empty() {
-        bail!("Keine Kapitel gefunden");
+        bail!("No chapters found");
     }
     Ok(serde_json::to_value(chapters::finalize(starts, b.total))?)
 }
 
-/// Bild als data-URL für die Vorschau (funktioniert in Browser und Tauri ohne Dateizugriff der Webview).
+/// Image as a data URL for the preview (works in browser and Tauri without the webview reading files).
 fn cover_data(app: &App, q: PathArg) -> Result<Value> {
     let p = check(app, q.path.as_deref().unwrap_or(""))?;
     let ct = match ext(&p).as_str() {
         "png" => "image/png",
         "jpg" | "jpeg" => "image/jpeg",
-        _ => bail!("Kein Bild"),
+        _ => bail!("Not an image"),
     };
     if std::fs::metadata(&p)?.len() > 20 << 20 {
-        bail!("Bild ist größer als 20 MB");
+        bail!("Image is larger than 20 MB");
     }
     Ok(json!({ "data_url": format!("data:{ct};base64,{}", base64::engine::general_purpose::STANDARD.encode(std::fs::read(p)?)) }))
 }
@@ -259,7 +268,7 @@ struct SearchQ {
 }
 async fn online_search(q: SearchQ) -> Result<Value> {
     let region = q.region.unwrap_or_else(|| "de".into());
-    tracing::info!("Online-Suche ({region}): {:?}", q.q);
+    tracing::info!("Online search ({region}): {:?}", q.q);
     Ok(serde_json::to_value(tokio::task::spawn_blocking(move || online::search(&q.q, &region)).await??)?)
 }
 
@@ -270,7 +279,7 @@ struct BookQ {
 }
 async fn online_book(q: BookQ) -> Result<Value> {
     let region = q.region.unwrap_or_else(|| "de".into());
-    tracing::info!("Online-Buch {} ({region})", q.asin);
+    tracing::info!("Online book {} ({region})", q.asin);
     Ok(serde_json::to_value(tokio::task::spawn_blocking(move || online::book(&q.asin, &region)).await??)?)
 }
 
@@ -279,7 +288,7 @@ struct CoverDl {
     url: String,
 }
 async fn online_cover(app: &App, b: CoverDl) -> Result<Value> {
-    tracing::info!("Cover laden: {}", b.url);
+    tracing::info!("Loading cover: {}", b.url);
     let dir = app.covers.clone();
     let path = tokio::task::spawn_blocking(move || online::download_cover(&b.url, &dir)).await??;
     Ok(json!({ "path": path }))
@@ -294,24 +303,24 @@ async fn start_encode(app: &Arc<App>, mut p: Project) -> Result<Value> {
     let cancel = Arc::new(AtomicBool::new(false));
     let id = {
         let mut jobs = app.jobs.lock().unwrap();
-        // Zwei gleichzeitige Jobs auf dieselbe Datei würden sich um die .part-Datei streiten.
+        // Two jobs writing the same file at once would fight over the .part file.
         if jobs.values().any(|j| j.state == "running" && j.output == p.output) {
-            bail!("Für diese Ausgabedatei läuft bereits ein Vorgang");
+            bail!("A job is already running for this output file");
         }
         let id = app.next.fetch_add(1, Ordering::Relaxed) + 1;
         jobs.insert(id, Job { state: "running", progress: 0.0, error: None, output: p.output.clone(), cancel: cancel.clone() });
         id
     };
-    tracing::info!("Job {id} gestartet: {}", p.output);
+    tracing::info!("Job {id} started: {}", p.output);
     let a = app.clone();
     tokio::task::spawn_blocking(move || {
         let res = encode::encode(&p, &mut |x| { if let Some(j) = a.jobs.lock().unwrap().get_mut(&id) { j.progress = x; } }, &cancel);
         let mut jobs = a.jobs.lock().unwrap();
         if let Some(j) = jobs.get_mut(&id) {
             match res {
-                Ok(()) => { j.state = "done"; tracing::info!("Job {id} fertig"); }
-                Err(e) if cancel.load(Ordering::Relaxed) => { j.state = "cancelled"; j.error = Some(e.to_string()); tracing::info!("Job {id} abgebrochen"); }
-                Err(e) => { j.state = "error"; j.error = Some(format!("{e:#}")); tracing::error!("Job {id} fehlgeschlagen: {e:#}"); }
+                Ok(()) => { j.state = "done"; tracing::info!("Job {id} done"); }
+                Err(e) if cancel.load(Ordering::Relaxed) => { j.state = "cancelled"; j.error = Some(e.to_string()); tracing::info!("Job {id} cancelled"); }
+                Err(e) => { j.state = "error"; j.error = Some(format!("{e:#}")); tracing::error!("Job {id} failed: {e:#}"); }
             }
         }
     });
@@ -323,11 +332,11 @@ struct IdArg {
     id: u64,
 }
 fn job(app: &App, a: IdArg) -> Result<Value> {
-    let j = app.jobs.lock().unwrap().get(&a.id).cloned().ok_or_else(|| anyhow!("Unbekannter Job {}", a.id))?;
+    let j = app.jobs.lock().unwrap().get(&a.id).cloned().ok_or_else(|| anyhow!("Unknown job {}", a.id))?;
     Ok(serde_json::to_value(j)?)
 }
 fn cancel(app: &App, a: IdArg) -> Result<Value> {
-    tracing::info!("Job {}: Abbruch angefordert", a.id);
-    app.jobs.lock().unwrap().get(&a.id).ok_or_else(|| anyhow!("Unbekannter Job {}", a.id))?.cancel.store(true, Ordering::Relaxed);
+    tracing::info!("Job {}: cancel requested", a.id);
+    app.jobs.lock().unwrap().get(&a.id).ok_or_else(|| anyhow!("Unknown job {}", a.id))?.cancel.store(true, Ordering::Relaxed);
     Ok(json!({}))
 }

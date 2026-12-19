@@ -12,9 +12,9 @@ fn run(path: &str) -> Result<Value> {
     let out = crate::command(ffprobe_bin())
         .args(["-v", "error", "-print_format", "json", "-show_format", "-show_streams", "-show_chapters", "--", path])
         .output()
-        .context("ffprobe konnte nicht gestartet werden")?;
+        .context("Could not start ffprobe")?;
     if !out.status.success() {
-        bail!("ffprobe fehlgeschlagen für {path}: {}", String::from_utf8_lossy(&out.stderr).trim());
+        bail!("ffprobe failed for {path}: {}", String::from_utf8_lossy(&out.stderr).trim());
     }
     Ok(serde_json::from_slice(&out.stdout)?)
 }
@@ -35,7 +35,7 @@ pub fn probe_file(path: &str) -> Result<SourceFile> {
     let audio = j["streams"]
         .as_array()
         .and_then(|s| s.iter().find(|s| s["codec_type"] == "audio"))
-        .with_context(|| format!("Keine Audiospur in {path}"))?;
+        .with_context(|| format!("No audio track in {path}"))?;
     let fmt = &j["format"];
     let duration = num(&fmt["duration"]).or_else(|| num(&audio["duration"])).unwrap_or(0.0);
     Ok(SourceFile {
@@ -49,8 +49,8 @@ pub fn probe_file(path: &str) -> Result<SourceFile> {
     })
 }
 
-/// Vorhandene Kapitel einer Mediendatei (z. B. m4b): (Start in Sekunden, Titel).
-pub fn probe_chapters(path: &str) -> Result<Vec<(f64, String)>> {
+/// Existing chapters of a media file (e.g. m4b): (start in seconds, title).
+pub fn probe_chapters(path: &str, label: &str) -> Result<Vec<(f64, String)>> {
     let j = run(path)?;
     Ok(j["chapters"]
         .as_array()
@@ -58,7 +58,7 @@ pub fn probe_chapters(path: &str) -> Result<Vec<(f64, String)>> {
             a.iter()
                 .enumerate()
                 .map(|(i, c)| {
-                    let title = tags(c).get("title").cloned().unwrap_or_else(|| format!("Kapitel {}", i + 1));
+                    let title = tags(c).get("title").cloned().unwrap_or_else(|| format!("{label} {}", i + 1));
                     (num(&c["start_time"]).unwrap_or(0.0), title)
                 })
                 .collect()

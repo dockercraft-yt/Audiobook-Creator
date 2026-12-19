@@ -1,5 +1,5 @@
-//! Zugangsschutz für den HTTP-Betrieb (Docker): Anmeldeseite mit Sitzungs-Cookie und Ablaufzeit.
-//! Basic Auth bleibt als Weg für Skripte (`curl -u`) erlaubt, der Browser bekommt aber keinen Dialog.
+//! Access protection for HTTP operation (Docker): login page with session cookie and expiry.
+//! Basic auth stays available for scripts (`curl -u`), but the browser never gets a dialog.
 use crate::Api;
 use axum::extract::{Request, State};
 use axum::http::{header, HeaderMap, StatusCode};
@@ -17,12 +17,12 @@ use std::time::{Duration, Instant};
 const COOKIE: &str = "abc_session";
 const MAX_SESSIONS: usize = 100;
 
-/// Zugangsdaten und Gültigkeit einer Anmeldung.
+/// Credentials and lifetime of a sign-in.
 #[derive(Clone)]
 pub struct Credentials {
     pub user: String,
     pub password: String,
-    /// Absolute Gültigkeit einer Sitzung ab der Anmeldung (Sekunden).
+    /// Absolute lifetime of a session from sign-in (seconds).
     pub session_secs: u64,
 }
 
@@ -34,7 +34,7 @@ pub(crate) struct Auth {
 
 type St = Arc<Auth>;
 
-/// Vergleich ohne frühen Abbruch (kein Timing-Leck über Länge oder Position).
+/// Comparison without early exit (no timing leak about length or position).
 fn ct_eq(a: &[u8], b: &[u8]) -> bool {
     let mut d = a.len() ^ b.len();
     for i in 0..a.len().max(b.len()) {
@@ -45,7 +45,7 @@ fn ct_eq(a: &[u8], b: &[u8]) -> bool {
 
 impl Auth {
     fn check(&self, user: &str, pw: &str) -> bool {
-        // Beide Vergleiche immer ausführen (kein Rückschluss, ob der Benutzer stimmt).
+        // Always run both comparisons (no hint whether the user name is right).
         let (u, p) = (ct_eq(user.as_bytes(), self.cred.user.as_bytes()), ct_eq(pw.as_bytes(), self.cred.password.as_bytes()));
         u & p
     }
@@ -70,7 +70,7 @@ impl Auth {
         let now = Instant::now();
         s.retain(|_, exp| *exp > now);
         if s.len() >= MAX_SESSIONS {
-            // Älteste Sitzung verdrängen, damit die Tabelle nicht unbegrenzt wächst.
+            // Evict the oldest session so the table cannot grow without limit.
             if let Some(oldest) = s.iter().min_by_key(|(_, e)| **e).map(|(k, _)| k.clone()) {
                 s.remove(&oldest);
             }
@@ -101,7 +101,7 @@ fn authorized(a: &Auth, h: &HeaderMap) -> bool {
 }
 
 fn secure(h: &HeaderMap) -> &'static str {
-    // Hinter einem HTTPS-Reverse-Proxy soll das Cookie nur über HTTPS gesendet werden.
+    // Behind an HTTPS reverse proxy the cookie must only be sent over HTTPS.
     if h.get("x-forwarded-proto").and_then(|v| v.to_str().ok()).map_or(false, |v| v.eq_ignore_ascii_case("https")) { "; Secure" } else { "" }
 }
 
@@ -114,16 +114,16 @@ async fn require_auth(State(a): State<St>, req: Request, next: Next) -> Response
         return next.run(req).await;
     }
     if req.headers().contains_key(header::AUTHORIZATION) {
-        // Fehlgeschlagene Basic-Anmeldung (Skripte): bremsen wie beim Login.
-        tracing::warn!("Anmeldung abgelehnt (Basic): {} {}", req.method(), req.uri().path());
+        // Failed basic auth (scripts): slow down like the login.
+        tracing::warn!("Sign-in rejected (basic): {} {}", req.method(), req.uri().path());
         tokio::time::sleep(Duration::from_millis(400)).await;
     }
-    unauthorized("Nicht angemeldet oder Sitzung abgelaufen")
+    unauthorized("Not signed in or session expired")
 }
 
 async fn index(State(a): State<St>, headers: HeaderMap) -> Html<String> {
     if authorized(&a, &headers) {
-        // Markiert für die Oberfläche, dass ein Zugang aktiv ist (zeigt „Abmelden“).
+        // Tells the UI that access protection is active (shows “Sign out”).
         Html(include_str!("../web/index.html").replacen("<body>", "<body>\n<script>window.ABC_AUTH = true;</script>", 1))
     } else {
         Html(include_str!("../web/login.html").to_string())
@@ -138,33 +138,33 @@ struct Login {
 
 async fn login(State(a): State<St>, headers: HeaderMap, Json(b): Json<Login>) -> Response {
     if !a.check(&b.user, &b.password) {
-        tracing::warn!("Anmeldung fehlgeschlagen (Benutzer {:?})", b.user);
-        tokio::time::sleep(Duration::from_millis(400)).await; // bremst Durchprobieren
-        return unauthorized("Benutzer oder Passwort falsch");
+        tracing::warn!("Sign-in failed (user {:?})", b.user);
+        tokio::time::sleep(Duration::from_millis(400)).await; // slows down guessing
+        return unauthorized("Wrong user or password");
     }
     let Some(token) = a.new_session() else {
-        return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": "Sitzung konnte nicht erzeugt werden" }))).into_response();
+        return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": "Could not create a session" }))).into_response();
     };
-    tracing::info!("Angemeldet: {} (Sitzung {} s gültig)", b.user, a.cred.session_secs);
+    tracing::info!("Signed in: {} (session valid for {} s)", b.user, a.cred.session_secs);
     let cookie = format!("{COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={}{}", a.cred.session_secs, secure(&headers));
     ([(header::SET_COOKIE, cookie)], Json(json!({ "ok": true }))).into_response()
 }
 
 async fn logout(State(a): State<St>, headers: HeaderMap) -> Response {
     if let Some(t) = cookie_token(&headers) {
-        // Nur eine gültige Sitzung darf abmelden – und beim Abmelden werden laufende Konvertierungen abgebrochen.
+        // Only a valid session may sign out – and signing out cancels running conversions.
         let valid = a.session_valid(&t);
         a.sessions.lock().unwrap().remove(&t);
         if valid {
             let n = a.api.cancel_all();
-            tracing::info!("Abgemeldet{}", if n > 0 { format!(" ({n} laufende Konvertierung(en) abgebrochen)") } else { String::new() });
+            tracing::info!("Signed out{}", if n > 0 { format!(" ({n} running conversion(s) cancelled)") } else { String::new() });
         }
     }
     let cookie = format!("{COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0{}", secure(&headers));
     ([(header::SET_COOKIE, cookie)], Json(json!({ "ok": true }))).into_response()
 }
 
-/// Router mit Anmeldung: `/` zeigt Login oder App, `/auth/*` meldet an/ab, `/api/*` braucht eine gültige Sitzung.
+/// Router with sign-in: `/` shows login or app, `/auth/*` signs in/out, `/api/*` needs a valid session.
 pub(crate) fn protected(api: Api, cred: Credentials, rpc: axum::routing::MethodRouter<Api>) -> Router {
     let a: St = Arc::new(Auth { cred, sessions: Mutex::new(HashMap::new()), api: api.clone() });
     let private = Router::new()
@@ -184,7 +184,7 @@ mod tests {
     use tower::ServiceExt;
 
     fn app(secs: u64) -> Router {
-        router_with(None, Some(Credentials { user: "admin".into(), password: "geheim".into(), session_secs: secs })).unwrap()
+        router_with(None, Some(Credentials { user: "admin".into(), password: "secret".into(), session_secs: secs })).unwrap()
     }
     async fn send(r: &Router, method: &str, uri: &str, body: &str, extra: &[(&str, String)]) -> (StatusCode, HeaderMap, String) {
         let mut b = Request::builder().method(method).uri(uri).header(header::CONTENT_TYPE, "application/json");
@@ -210,43 +210,43 @@ mod tests {
     #[tokio::test]
     async fn login_flow() {
         let r = app(3600);
-        // ohne Anmeldung: API gesperrt (ohne Browser-Dialog), Startseite zeigt Login
+        // without sign-in: API locked (no browser dialog), start page shows the login
         let (st, h, _) = send(&r, "POST", "/api/browse", "{}", &[]).await;
         assert_eq!(st, StatusCode::UNAUTHORIZED);
         assert!(h.get(header::WWW_AUTHENTICATE).is_none());
         let (st, _, body) = send(&r, "GET", "/", "", &[]).await;
-        assert!(st == StatusCode::OK && body.contains("Anmelden") && !body.contains("ABC_AUTH = true"));
-        // falsche Daten
-        for (u, p) in [("admin", "falsch"), ("egal", "geheim"), ("", "geheim"), ("Admin", "geheim"), ("admin", "geheim1")] {
+        assert!(st == StatusCode::OK && body.contains("Sign in") && !body.contains("ABC_AUTH = true"));
+        // wrong credentials
+        for (u, p) in [("admin", "wrong"), ("other", "secret"), ("", "secret"), ("Admin", "secret"), ("admin", "secret1")] {
             let (st, cookie) = do_login(&r, u, p).await;
             assert_eq!(st, StatusCode::UNAUTHORIZED, "{u}/{p}");
             assert!(cookie.is_none());
         }
-        // richtig: Cookie, Startseite zeigt App, API offen
-        let (st, cookie) = do_login(&r, "admin", "geheim").await;
+        // correct: cookie, start page shows the app, API open
+        let (st, cookie) = do_login(&r, "admin", "secret").await;
         let cookie = cookie.expect("Cookie");
         assert_eq!(st, StatusCode::OK);
         assert_eq!(api(&r, Some(&cookie)).await, StatusCode::OK);
         let (_, _, body) = send(&r, "GET", "/", "", &[("cookie", cookie.clone())]).await;
         assert!(body.contains("ABC_AUTH = true") && body.contains("Audiobook Creator"));
-        // gefälschtes Cookie
+        // forged cookie
         assert_eq!(api(&r, Some("abc_session=0000")).await, StatusCode::UNAUTHORIZED);
-        // Abmelden macht das Cookie ungültig
+        // signing out invalidates the cookie
         let (_, h, _) = send(&r, "POST", "/auth/logout", "{}", &[("cookie", cookie.clone())]).await;
         assert!(h.get(header::SET_COOKIE).unwrap().to_str().unwrap().contains("Max-Age=0"));
         assert_eq!(api(&r, Some(&cookie)).await, StatusCode::UNAUTHORIZED);
     }
 
-    /// Abmelden bricht laufende Konvertierungen ab; ohne gültige Sitzung passiert nichts; eine zweite Konvertierung auf dieselbe Datei wird abgelehnt.
+    /// Signing out cancels running conversions; without a valid session nothing happens; a second conversion to the same file is rejected.
     #[tokio::test]
     async fn logout_cancels_running_encode() {
         let dir = std::env::temp_dir().join(format!("abc-auth-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let mp3 = dir.join("lang.mp3").display().to_string();
+        let mp3 = dir.join("long.mp3").display().to_string();
         let ok = std::process::Command::new("ffmpeg").args(["-v", "error", "-y", "-f", "lavfi", "-i", "sine=d=7200:sample_rate=44100", "-ac", "1", &mp3]).status().unwrap().success();
-        assert!(ok, "ffmpeg muss für diesen Test verfügbar sein");
+        assert!(ok, "this test needs ffmpeg");
         let r = app(3600);
-        let (_, cookie) = do_login(&r, "admin", "geheim").await;
+        let (_, cookie) = do_login(&r, "admin", "secret").await;
         let c = vec![("cookie", cookie.unwrap())];
         let (st, _, body) = send(&r, "POST", "/api/probe", &json!({ "paths": [mp3] }).to_string(), &c).await;
         assert_eq!(st, StatusCode::OK, "{body}");
@@ -256,19 +256,19 @@ mod tests {
         assert_eq!(st, StatusCode::OK, "{body}");
         let id = serde_json::from_str::<serde_json::Value>(&body).unwrap()["id"].as_u64().unwrap();
         let state = |r: Router| async move {
-            let (_, _, b) = send(&r, "POST", "/api/job", &json!({ "id": id }).to_string(), &[("authorization", basic("admin", "geheim"))]).await;
+            let (_, _, b) = send(&r, "POST", "/api/job", &json!({ "id": id }).to_string(), &[("authorization", basic("admin", "secret"))]).await;
             serde_json::from_str::<serde_json::Value>(&b).unwrap()["state"].as_str().unwrap().to_string()
         };
         assert_eq!(state(r.clone()).await, "running");
-        // zweiter Start auf dieselbe Ausgabedatei: abgelehnt
+        // second start on the same output file: rejected
         let (st, _, body) = send(&r, "POST", "/api/encode", &proj, &c).await;
         assert_eq!(st, StatusCode::BAD_REQUEST);
-        assert!(body.contains("läuft bereits"), "{body}");
-        // Abmelden ohne gültige Sitzung (falsches Cookie, gar keins) bricht nichts ab
-        send(&r, "POST", "/auth/logout", "{}", &[("cookie", "abc_session=falsch".to_string())]).await;
+        assert!(body.contains("already running"), "{body}");
+        // signing out without a valid session (wrong cookie, none at all) cancels nothing
+        send(&r, "POST", "/auth/logout", "{}", &[("cookie", "abc_session=wrong".to_string())]).await;
         send(&r, "POST", "/auth/logout", "{}", &[]).await;
         assert_eq!(state(r.clone()).await, "running");
-        // echtes Abmelden: Job wird abgebrochen
+        // real sign-out: the job is cancelled
         send(&r, "POST", "/auth/logout", "{}", &c).await;
         let mut last = String::new();
         for _ in 0..50 {
@@ -276,7 +276,7 @@ mod tests {
             if last != "running" { break; }
             tokio::time::sleep(Duration::from_millis(200)).await;
         }
-        assert_eq!(last, "cancelled", "Abmelden muss die Konvertierung abbrechen");
+        assert_eq!(last, "cancelled", "signing out must cancel the conversion");
         assert!(!dir.join("out.m4b.part").exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -284,21 +284,21 @@ mod tests {
     #[tokio::test]
     async fn session_expires() {
         let r = app(1);
-        let (_, cookie) = do_login(&r, "admin", "geheim").await;
+        let (_, cookie) = do_login(&r, "admin", "secret").await;
         let cookie = cookie.unwrap();
         assert_eq!(api(&r, Some(&cookie)).await, StatusCode::OK);
         tokio::time::sleep(Duration::from_millis(1300)).await;
-        assert_eq!(api(&r, Some(&cookie)).await, StatusCode::UNAUTHORIZED, "Sitzung muss abgelaufen sein");
+        assert_eq!(api(&r, Some(&cookie)).await, StatusCode::UNAUTHORIZED, "session must have expired");
     }
 
     #[tokio::test]
     async fn basic_for_scripts_and_secure_cookie() {
         let r = app(3600);
         let ok = |a: String| async { send(&app(3600), "POST", "/api/browse", r#"{"path":"/"}"#, &[("authorization", a)]).await.0 };
-        assert_eq!(ok(basic("admin", "geheim")).await, StatusCode::OK);
-        assert_eq!(ok(basic("admin", "falsch")).await, StatusCode::UNAUTHORIZED);
-        assert_eq!(ok(basic("x", "geheim")).await, StatusCode::UNAUTHORIZED);
-        let (_, h, _) = send(&r, "POST", "/auth/login", r#"{"user":"admin","password":"geheim"}"#, &[("x-forwarded-proto", "https".into())]).await;
+        assert_eq!(ok(basic("admin", "secret")).await, StatusCode::OK);
+        assert_eq!(ok(basic("admin", "wrong")).await, StatusCode::UNAUTHORIZED);
+        assert_eq!(ok(basic("x", "secret")).await, StatusCode::UNAUTHORIZED);
+        let (_, h, _) = send(&r, "POST", "/auth/login", r#"{"user":"admin","password":"secret"}"#, &[("x-forwarded-proto", "https".into())]).await;
         let c = h.get(header::SET_COOKIE).unwrap().to_str().unwrap().to_string();
         assert!(c.contains("HttpOnly") && c.contains("SameSite=Strict") && c.contains("Secure") && c.contains("Max-Age=3600"), "{c}");
     }

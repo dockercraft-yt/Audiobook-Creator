@@ -1,4 +1,4 @@
-//! Online-Abgleich: Suche über den Audible-Katalog, Details und Kapitel über Audnexus.
+//! Online lookup: search through the Audible catalog, details and chapters through Audnexus.
 use crate::model::{Chapter, Metadata};
 use anyhow::{anyhow, bail, Context, Result};
 use serde::Serialize;
@@ -29,7 +29,7 @@ pub struct Book {
     pub metadata: Metadata,
     pub cover_url: Option<String>,
     pub runtime_sec: f64,
-    /// Leer, wenn Audnexus keine Kapitel kennt.
+    /// Empty if Audnexus knows no chapters.
     pub chapters: Vec<Chapter>,
     pub intro_ms: u64,
     pub outro_ms: u64,
@@ -44,22 +44,22 @@ fn get_json(url: &str) -> Result<Option<Value>> {
     match agent().get(url).call() {
         Ok(r) => Ok(Some(r.into_json()?)),
         Err(ureq::Error::Status(c @ (404 | 400), _)) => {
-            tracing::info!("Online: {url} -> HTTP {c} (nicht gefunden)");
+            tracing::info!("Online: {url} -> HTTP {c} (not found)");
             Ok(None)
         }
-        Err(e) => Err(anyhow!("Online-Abfrage fehlgeschlagen: {e}")),
+        Err(e) => Err(anyhow!("Online request failed: {e}")),
     }
 }
 
 fn tld(region: &str) -> Result<&'static str> {
-    REGIONS.iter().find(|(r, _)| *r == region).map(|(_, t)| *t).with_context(|| format!("Unbekannte Region {region}"))
+    REGIONS.iter().find(|(r, _)| *r == region).map(|(_, t)| *t).with_context(|| format!("Unknown region {region}"))
 }
 
 pub fn valid_asin(s: &str) -> bool {
     s.len() == 10 && s.chars().all(|c| c.is_ascii_alphanumeric())
 }
 
-/// Namen ohne Rollenzusatz ("Name — Translator" wird verworfen), kommagetrennt.
+/// Names without role suffix ("Name — Translator" is dropped), comma separated.
 fn names(v: &Value) -> String {
     v.as_array()
         .map(|a| a.iter().filter_map(|p| p["name"].as_str()).filter(|n| !n.contains(" — ")).map(str::trim).collect::<Vec<_>>().join(", "))
@@ -120,10 +120,10 @@ pub fn parse_search(v: &Value) -> Vec<Hit> {
 }
 
 pub fn parse_book(b: &Value, ch: Option<&Value>) -> Result<Book> {
-    let asin = b["asin"].as_str().context("Antwort ohne ASIN")?.to_string();
+    let asin = b["asin"].as_str().context("Response without ASIN")?.to_string();
     let series = &b["seriesPrimary"];
     let genre = b["genres"].as_array().and_then(|g| g.iter().find(|x| x["type"] == "genre")).map(|x| s(&x["name"]));
-    let _ = genre; // bewusst nicht uebernommen: Standardgenre bleibt "Audiobook"
+    let _ = genre; // deliberately not used: the default genre stays "Audiobook"
     let metadata = Metadata {
         asin: asin.clone(),
         title: s(&b["title"]),
@@ -156,11 +156,11 @@ fn enc(s: &str) -> String {
     s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
 }
 
-/// Suche per Stichwort (Titel/Autor). Eine ASIN als Suchtext lädt direkt dieses Buch.
+/// Keyword search (title/author). An ASIN as search text loads that book directly.
 pub fn search(query: &str, region: &str) -> Result<Vec<Hit>> {
     let q = query.trim();
     if q.is_empty() {
-        bail!("Leerer Suchbegriff");
+        bail!("Empty search term");
     }
     let t = tld(region)?;
     let url = if valid_asin(q) && q.chars().any(|c| c.is_ascii_digit()) {
@@ -174,10 +174,10 @@ pub fn search(query: &str, region: &str) -> Result<Vec<Hit>> {
 
 pub fn book(asin: &str, region: &str) -> Result<Book> {
     if !valid_asin(asin) {
-        bail!("Ungültige ASIN");
+        bail!("Invalid ASIN");
     }
     tld(region)?;
-    let b = get_json(&format!("https://api.audnex.us/books/{asin}?region={region}"))?.context("Bei Audnexus nicht gefunden (evtl. andere Region wählen)")?;
+    let b = get_json(&format!("https://api.audnex.us/books/{asin}?region={region}"))?.context("Not found at Audnexus (try another region)")?;
     let ch = get_json(&format!("https://api.audnex.us/books/{asin}/chapters?region={region}")).ok().flatten();
     parse_book(&b, ch.as_ref())
 }
@@ -188,18 +188,18 @@ fn cover_host_ok(url: &str) -> bool {
     !host.contains(['@', ':', '?', '#']) && (host.ends_with(".media-amazon.com") || host.ends_with(".ssl-images-amazon.com"))
 }
 
-/// Lädt ein Cover (nur Amazon-Bildserver, max. 15 MB) in `dir` und gibt den Dateipfad zurück.
+/// Downloads a cover (Amazon image servers only, max. 15 MB) into `dir` and returns the file path.
 pub fn download_cover(url: &str, dir: &std::path::Path) -> Result<String> {
     if !cover_host_ok(url) {
-        bail!("Cover-URL nicht erlaubt");
+        bail!("Cover URL not allowed");
     }
     let name = url.rsplit('/').next().unwrap_or("cover.jpg").split('?').next().unwrap_or("cover.jpg");
     let ext = if name.to_lowercase().ends_with(".png") { "png" } else { "jpg" };
     let stem: String = name.chars().take_while(|c| *c != '.').filter(|c| c.is_ascii_alphanumeric()).collect();
     let mut buf = Vec::new();
-    agent().get(url).call().map_err(|e| anyhow!("Cover-Download fehlgeschlagen: {e}"))?.into_reader().take(15 << 20).read_to_end(&mut buf)?;
+    agent().get(url).call().map_err(|e| anyhow!("Cover download failed: {e}"))?.into_reader().take(15 << 20).read_to_end(&mut buf)?;
     if buf.len() < 100 {
-        bail!("Cover-Download leer");
+        bail!("Cover download is empty");
     }
     std::fs::create_dir_all(dir)?;
     let path = dir.join(format!("{}.{ext}", if stem.is_empty() { "cover" } else { &stem }));
@@ -214,9 +214,9 @@ mod tests {
 
     #[test]
     fn search_parsing() {
-        let v = json!({"products":[{"asin":"B0067JVXDG","title":"Der Hobbit","authors":[{"name":"J.R.R. Tolkien"},{"name":"Wolfgang Krege — Translator"}],
-            "narrators":[{"name":"Gert Heidenreich"}],"series":[{"title":"Herr der Ringe","sequence":"0.5"}],"release_date":"2011-12-01","runtime_length_min":653,
-            "product_images":{"500":"https://m.media-amazon.com/x.jpg"},"language":"german"},{"title":"ohne asin"}]});
+        let v = json!({"products":[{"asin":"B0067JVXDG","title":"The Hobbit","authors":[{"name":"J.R.R. Tolkien"},{"name":"Wolfgang Krege — Translator"}],
+            "narrators":[{"name":"Gert Heidenreich"}],"series":[{"title":"Lord of the Rings","sequence":"0.5"}],"release_date":"2011-12-01","runtime_length_min":653,
+            "product_images":{"500":"https://m.media-amazon.com/x.jpg"},"language":"german"},{"title":"no asin"}]});
         let h = parse_search(&v);
         assert_eq!(h.len(), 1);
         assert_eq!((h[0].authors.as_str(), h[0].series_part.as_str(), h[0].year.as_str()), ("J.R.R. Tolkien", "0.5", "2011"));
@@ -224,14 +224,14 @@ mod tests {
 
     #[test]
     fn book_parsing() {
-        let b = json!({"asin":"B0067JVXDG","title":"Der Hobbit","authors":[{"name":"A"},{"name":"B — Translator"}],"narrators":[{"name":"N1"},{"name":"N2"}],
-            "seriesPrimary":{"name":"HdR","position":"0.5"},"releaseDate":"2011-12-01T00:00:00.000Z","summary":"<p>Hallo &amp; Welt</p><p>Zwei</p>","image":"https://m.media-amazon.com/i.jpg"});
+        let b = json!({"asin":"B0067JVXDG","title":"The Hobbit","authors":[{"name":"A"},{"name":"B — Translator"}],"narrators":[{"name":"N1"},{"name":"N2"}],
+            "seriesPrimary":{"name":"HdR","position":"0.5"},"releaseDate":"2011-12-01T00:00:00.000Z","summary":"<p>Hello &amp; World</p><p>Two</p>","image":"https://m.media-amazon.com/i.jpg"});
         let c = json!({"brandIntroDurationMs":4179,"brandOutroDurationMs":2693,"runtimeLengthMs":7000,"chapters":[{"lengthMs":3000,"startOffsetMs":0,"title":"A"},{"lengthMs":4000,"startOffsetMs":3000,"title":"B"}]});
         let k = parse_book(&b, Some(&c)).unwrap();
         assert_eq!(k.metadata.asin, "B0067JVXDG");
         assert_eq!(k.metadata.author, "A");
         assert_eq!(k.metadata.narrator, "N1, N2");
-        assert_eq!(k.metadata.description, "Hallo & Welt\nZwei");
+        assert_eq!(k.metadata.description, "Hello & World\nTwo");
         assert_eq!(k.metadata.year, "2011");
         assert_eq!(k.chapters.len(), 2);
         assert_eq!((k.chapters[1].start, k.chapters[1].end, k.runtime_sec, k.intro_ms), (3.0, 7.0, 7.0, 4179));
@@ -246,6 +246,6 @@ mod tests {
         assert!(!cover_host_ok("http://m.media-amazon.com/x.jpg"));
         assert!(valid_asin("B0067JVXDG") && !valid_asin("../etc"));
         assert!(tld("xx").is_err());
-        assert_eq!(enc("Der Hobbit&x"), "Der%20Hobbit%26x");
+        assert_eq!(enc("The Hobbit&x"), "The%20Hobbit%26x");
     }
 }

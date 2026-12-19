@@ -1,196 +1,199 @@
-# Layout-Spezifikation der Oberfläche
+# Layout specification of the user interface
 
-Gilt für `crates/server/web/index.html`. Referenz für Layout, Optik und Verhalten ist der Klick-Prototyp
-[`layout-mockup.html`](layout-mockup.html) (im Browser öffnen, unten rechts „Mockup-Tweaks“ für Desktop/Docker, Hell/Dunkel, Leer/Demo, Fehlerfall).
-Der Mockup enthält Demo-Daten und keine echte Logik: keine Demo-Daten und nicht das Tweaks-Panel übernehmen.
-Gegenüber dem ursprünglichen Mockup ist dort in der CSS nach `.enc select.field { width: auto; }` die Zeile `.enc #codec { width: 150px; }` ergänzt.
+Applies to `crates/server/web/index.html`. The reference for layout, looks and behaviour is the clickable prototype
+[`layout-mockup.html`](layout-mockup.html) (open in a browser, “Mockup tweaks” bottom right for desktop/Docker, light/dark, empty/demo, error case).
+The mockup contains demo data and no real logic: do not take over the demo data or the tweaks panel.
+Compared with the original mockup, its CSS has the extra line `.enc #codec { width: 150px; }` after `.enc select.field { width: auto; }`.
 
-Stand der Umsetzung und bewusste Abweichungen: siehe Abschnitt 7.
+State of the implementation and deliberate deviations: see section 7.
 
-## 1. Rahmenbedingungen (nicht verhandelbar)
+## 1. Constraints (not negotiable)
 
-- Nur die Oberfläche ändern. Rust-Code, API-Befehle und Datenmodell bleiben unverändert.
-- Eine Datei `crates/server/web/index.html`, Vanilla HTML/CSS/JS, keine Frameworks, kein CDN, kein Build-Schritt (Tauri und Docker liefern dieselbe Datei aus).
-- `call(cmd, args)` bleibt die einzige Brücke zur Logik (Tauri `invoke('api')` bzw. `POST /api/<cmd>`).
-  Genutzte Befehle: `browse`, `probe`, `chapters_files`, `chapters_import`, `cover_data`, `online_search`, `online_book`, `online_cover`, `encode`, `job`, `cancel`. Keine neuen Befehle.
-- Das `project()`-Objekt für `encode` bleibt unverändert (`files`, `chapters`, `metadata`, `cover`, `settings`, `output`).
-- Desktop (`window.__TAURI__` vorhanden): native Dialoge des Betriebssystems.
-  Docker/Browser: dieselben Knöpfe, aber ein eigener **Auswahl-Dialog für Dateien auf dem Server** (siehe 2.2.1) statt der nativen Dialoge.
-  Elemente mit Klasse `native` (nur „Speichern unter …“) im Docker-Modus verstecken.
-- Alle dynamischen Texte weiter über `esc()` escapen (Dateinamen, Online-Treffer, Fehlermeldungen).
-- UI-Sprache Deutsch, Umlaute korrekt.
+- Only change the user interface. Rust code, API commands and data model stay unchanged.
+- One file `crates/server/web/index.html`, vanilla HTML/CSS/JS, no frameworks, no CDN, no build step (Tauri and Docker ship the same file).
+- `call(cmd, args)` stays the only bridge to the logic (Tauri `invoke('api')` or `POST /api/<cmd>`).
+  Commands used: `browse`, `probe`, `chapters_files`, `chapters_import`, `cover_data`, `online_search`, `online_book`, `online_cover`, `encode`, `job`, `cancel`. No new commands.
+- The `project()` object for `encode` stays unchanged (`files`, `chapters`, `metadata`, `cover`, `settings`, `output`).
+- Desktop (`window.__TAURI__` present): native dialogs of the operating system.
+  Docker/browser: the same buttons, but an own **picker dialog for files on the server** (see 2.2.1) instead of the native dialogs.
+  Hide elements with the class `native` (only “Save as …”) in Docker mode.
+- Keep escaping all dynamic text with `esc()` (file names, online results, error messages).
+- **Languages:** English (default and fallback) and German. All visible texts go through the dictionary `L` / `t(key)` in `index.html`
+  (static elements use `data-i18n…` attributes). The language follows the browser, can be switched in the header and is stored in `localStorage`.
+  Error messages from the program logic are English and translated for German in `DE_ERRORS`. The texts quoted in this document are the English ones.
 
-## 2. Aufbau
+## 2. Structure
 
-- `body`: Grid mit drei Zeilen (`44px 1fr auto`), `overflow: hidden`. Nur die Sidebar-Liste und der Hauptbereich scrollen.
-- Mittelteil: Grid `340px 1fr` (unter 1080 px Breite: `290px 1fr`).
-- Die Fußleiste ist immer sichtbar, „Hörbuch erstellen“ wird nie weggescrollt.
+- `body`: grid with three rows (`44px 1fr auto`), `overflow: hidden`. Only the sidebar list and the main area scroll.
+- Middle part: grid `340px 1fr` (below 1080 px width: `290px 1fr`).
+- The footer is always visible, “Create audiobook” never scrolls away.
 
-### 2.1 Kopfzeile
+### 2.1 Header
 
-- Links App-Name, daneben gedimmt „· <Titel> · <Gesamtdauer>“ (live aus dem Titelfeld und der Dateiliste).
-- Rechts ein kleines Etikett „Desktop“ bzw. „Docker · Browser“.
+- App name on the left, next to it dimmed “· <title> · <total duration>” (live from the title field and the file list).
+- On the right the language switcher, “Sign out” (only with an active login) and a small label “Desktop” or “Docker · Browser”.
 
-### 2.2 Sidebar „Quellen“
+### 2.2 Sidebar “Sources”
 
-- **Desktop:** Überschrift „Quelldateien“, Buttons „Dateien …“ / „Ordner …“ (native Dialoge, natürlich sortiert wie bisher).
-- **Docker:** dieselbe Sidebar mit denselben Knöpfen „Dateien …“ / „Ordner …“ – **keine Tabs**. Die Knöpfe öffnen den Auswahl-Dialog (2.2.1);
-  nach „Hinzufügen“ ist die Dateiliste sofort aktuell.
-- **Summenzeile:** „12 Dateien“ links, Gesamtdauer rechts (Monospace).
-- **Dateieintrag zweizeilig:**
-  - Zeile 1: Griff ⋮⋮, Nummer, Dateiname (einzeilig, Ellipsis, voller Name im `title`), Dauer rechts.
-  - Zeile 2 gedimmt: „codec · Mono/Stereo · 44,1 kHz · 64k“.
-  - Bei Hover/Fokus die Buttons ↑ ↓ ✕ rechts einblenden (absolut positioniert, verdecken die Dauer).
-  - Sortieren per Drag & Drop (HTML5 `draggable`) mit Einfügemarke als Akzentlinie über dem Ziel. ↑/↓ bleiben für die Tastatur.
-- **Leerzustand:** gestrichelte Drop-Zone „Audiodateien oder Ordner hierher ziehen“. Ein Klick darauf wirkt wie „Dateien …“.
-  Im Docker-Modus lautet der Text „Audiodateien vom Server hinzufügen · Klicken zum Auswählen …“ (es gibt kein Ziehen von außen).
-- **Hinweis** (gelb, über der Liste) bei gemischten Codecs: „Gemischte Formate – ‚Kopieren‘ ist dafür nicht möglich.“
-- **Fuß:** „Natürlich sortiert (2 vor 10)“ und „Alle entfernen“ (Ghost-Button).
+- **Desktop:** heading “Source files”, buttons “Files …” / “Folder …” (native dialogs, naturally sorted).
+- **Docker:** the same sidebar with the same buttons “Files …” / “Folder …” – **no tabs**. The buttons open the picker dialog (2.2.1);
+  after “Add” the file list is up to date at once.
+- **Summary line:** “12 files” on the left, total duration on the right (monospace).
+- **File entry with two lines:**
+  - Line 1: handle ⋮⋮, number, file name (one line, ellipsis, full name in `title`), duration on the right.
+  - Line 2 dimmed: “codec · mono/stereo · 44.1 kHz · 64k”.
+  - On hover/focus show the buttons ↑ ↓ ✕ on the right (absolutely positioned, covering the duration).
+  - Sorting by drag & drop (HTML5 `draggable`) with an insert marker as an accent line above the target. ↑/↓ stay for the keyboard.
+- **Empty state:** dashed drop zone “Drag audio files or folders here”. A click acts like “Files …”.
+  In Docker mode the text is “Add audio files from the server · Click to choose …” (there is no dragging from outside).
+- **Hint** (yellow, above the list) with mixed codecs: “Mixed formats – ‘Copy’ is not possible with these.”
+- **Foot:** “Sorted naturally (2 before 10)” and “Remove all” (ghost button).
 
-#### 2.2.1 Auswahl-Dialog „Dateien vom Server“ (nur Docker/Browser)
+#### 2.2.1 Picker dialog for server files (Docker/browser only)
 
-Modaler `<dialog>` (max. 720 px breit), geöffnet von „Dateien …“, „Ordner …“, der Drop-Zone, dem leeren Cover und „Kapitel-Datei öffnen …“.
-Er nutzt den Befehl `browse`; dieselbe Auswahl-Logik gilt für vier Modi:
+Modal `<dialog>` (max. 720 px wide), opened by “Files …”, “Folder …”, the drop zone, the empty cover and “Open chapter file …”.
+It uses the command `browse`; the same selection logic serves four modes:
 
-| Modus | Auslöser | Zeigt | Auswahl | Bestätigen |
+| Mode | Trigger | Shows | Selection | Confirm |
 |---|---|---|---|---|
-| Dateien | „Dateien …“, Drop-Zone, Strg+O | Ordner + Audiodateien | Mehrfach (Häkchen, über Ordner hinweg) | „Hinzufügen“ → `probe` |
-| Ordner | „Ordner …“ | Ordner + Audiodateien (ausgegraut) | der aktuelle Ordner | „Ordner hinzufügen“ → `probe` (rekursiv, natürlich sortiert) |
-| Bild | leeres Cover | Ordner + JPG/PNG | eine Datei (Doppelklick übernimmt) | „Auswählen“ → Cover |
-| Kapitel | Menü „Kapitel-Datei öffnen …“ | Ordner + .cue/.txt | eine Datei (Doppelklick übernimmt) | „Importieren“ → Kapitel-Import |
+| Files | “Files …”, drop zone, Ctrl+O | folders + audio files | multiple (check boxes, across folders) | “Add” → `probe` |
+| Folder | “Folder …” | folders + audio files (greyed out) | the current folder | “Add folder” → `probe` (recursive, naturally sorted) |
+| Image | empty cover | folders + JPG/PNG | one file (double click takes it) | “Select” → cover |
+| Chapters | menu “Open chapter file …” | folders + .cue/.txt | one file (double click takes it) | “Import” → chapter import |
 
-- **Kopf:** Titel je Modus, ✕. **Pfad** als Brotkrumen (oberhalb der Server-Wurzel `ABC_ROOT` nicht klickbar). Einträge mit Typ-Etikett `DIR`, `AUDIO`, `BILD`, `KAP`.
-- **Dateien-Modus:** Leiste „Alle Audiodateien in diesem Ordner (n)“; schon im Projekt enthaltene Dateien sind ausgegraut mit „im Projekt“ und zählen nicht mit.
-- **Fuß:** Anzahl der Auswahl (Ordner-Modus: der Pfad), „Abbrechen“, Primärbutton. Beim Bestätigen zeigt er „Lese …“ und der Dialog bleibt offen, bis das Einlesen fertig ist;
-  er schließt erst bei Erfolg. **Fehler** (z. B. defekte Datei) erscheinen rot im Dialog, die Auswahl bleibt erhalten.
-- **Startordner:** zuletzt besuchter Ordner (zum Weitermachen); bei Bild und Kapitel-Datei der Ordner der ersten Projektdatei. Fehlt er, die Server-Wurzel.
-- Esc und ✕ schließen. Alles per Tastatur bedienbar (Zeilen fokussierbar, Enter/Leertaste wählt oder öffnet).
-- **Titelvorschlag** nach dem Hinzufügen (nur bei leerem Titelfeld): einzelne Datei → Dateiname, Ordner → Ordnername, mehrere Dateien → Name ihres Ordners.
-- Gleiche Dateinamen in der Projektliste (z. B. `01.mp3` in CD1 und CD2) nennen in der zweiten Zeile zusätzlich den Ordner; der volle Pfad steht im Tooltip.
+- **Head:** title per mode, ✕. **Path** as breadcrumbs (not clickable above the server root `ABC_ROOT`). Entries with the type label `DIR`, `AUDIO`, `IMG`, `CH`.
+- **Files mode:** bar “All audio files in this folder (n)”; files already in the project are greyed out with “in project” and do not count.
+- **Foot:** number of selected files (folder mode: the path), “Cancel”, primary button. While confirming it shows “Reading …” and the dialog stays open until reading is finished;
+  it only closes on success. **Errors** (e.g. a broken file) appear in red inside the dialog, the selection is kept.
+- **Start folder:** the last visited folder; for image and chapter file the folder of the first project file. If it is missing, the server root.
+- Esc and ✕ close. Fully usable by keyboard (rows focusable, Enter/Space selects or opens).
+- **Title suggestion** after adding (only with an empty title field): single file → file name, folder → folder name, several files → name of their folder.
+- Identical file names in the project list (e.g. `01.mp3` in CD1 and CD2) also name the folder in the second line; the full path is in the tooltip.
 
-### 2.3 Bereich „Buch“
+### 2.3 Area “Book”
 
-- Überschrift „BUCH“ (klein, versal, gedimmt), rechts der Button „Online abgleichen …“.
-- Karte mit zwei Spalten: Cover (184 px quadratisch) | Metadaten-Grid (6 Spalten).
-- **Cover leer:** gestrichelte Fläche „Cover – Bild hierher ziehen oder klicken“. Klick öffnet im Desktop den Dateidialog, im Docker-Modus den Auswahl-Dialog (Modus Bild, 2.2.1).
-- **Cover gesetzt:** Bild (`object-fit: cover`, abgerundet), darunter der Dateiname. Bei Hover ✕ oben rechts zum Entfernen.
-- **Metadaten** (Label über dem Feld):
-  - Titel (4/6) · Jahr (2/6)
-  - Autor (3/6) · Erzähler (3/6)
-  - Serie (3/6) · Band [ ] von [ ] (3/6)
-  - Genre (3/6, Platzhalter „Audiobook“) · ASIN (3/6, Label „(optional)“)
-  - Beschreibung (6/6) als Textarea mit 3 Zeilen. Zeilenumbrüche aus Audnexus nicht mehr zu Leerzeichen zusammenziehen.
-- Nach „Übernehmen“ im Online-Abgleich die Karte kurz hervorheben (1,2 s Hintergrund-Fade).
+- Heading “BOOK” (small, upper case, dimmed), on the right the button “Look up online …”.
+- Card with two columns: cover (184 px square) | metadata grid (6 columns).
+- **Empty cover:** dashed area “Cover – drag an image here or click”. A click opens the file dialog on the desktop, the picker dialog (image mode, 2.2.1) in Docker mode.
+- **Cover set:** image (`object-fit: cover`, rounded), the file name below. On hover ✕ top right to remove it.
+- **Metadata** (label above the field):
+  - Title (4/6) · Year (2/6)
+  - Author (3/6) · Narrator (3/6)
+  - Series (3/6) · Book [ ] of [ ] (3/6)
+  - Genre (3/6, placeholder “Audiobook”) · ASIN (3/6, label “(optional)”)
+  - Description (6/6) as a textarea with 3 lines. Keep the line breaks from Audnexus.
+- After “Apply” in the online lookup highlight the card briefly (1.2 s background fade).
 
-### 2.4 Bereich „Kapitel“
+### 2.4 Area “Chapters”
 
-- **Kopf:** „KAPITEL“, Anzahl, Status-Badge, rechts „+ Kapitel“ (Ghost) und das Menü „Kapitel erzeugen ▾“ mit:
-  - „Nach Quelldateien“, darunter eingerückt die Checkbox „Titel aus Datei-Tags“
-  - „Aus erster Datei“ (vorhandene Kapitel, z. B. aus M4B)
-  - Trennlinie
-  - „Text / CUE einfügen …“: blendet über der Tabelle eine Monospace-Textarea mit „Abbrechen“/„Übernehmen“ ein
-  - „Kapitel-Datei öffnen …“ (Desktop: nativer Dialog, Docker: Auswahl-Dialog im Modus Kapitel)
-  - Das Menü schließt bei Klick außerhalb und mit Esc.
-- **Tabelle:** # | Start | Titel | Länge | ✕
-  - Start als Monospace-Input `hh:mm:ss` (`parse()` wie bisher). Nach einer Änderung neu sortieren.
-  - Länge berechnet (nächster Start bzw. Gesamtdauer minus Start), nur Anzeige.
-  - Inputs randlos, Rahmen erst bei Hover/Fokus. ✕ nur bei Hover/Fokus der Zeile.
-  - „+ Kapitel“ hängt ein Kapitel 60 s nach dem letzten an und fokussiert dessen Titel.
-- **Live-Validierung im Kopf:**
-  - rot „Kapitel liegt hinter dem Ende“, wenn ein Start ≥ Gesamtdauer ist; betroffene Zeilen rot hinterlegt
-  - gelb „Erstes Kapitel beginnt nicht bei 0“
-- **Leerzustand:** gestrichelte Box „Noch keine Kapitel.“ mit den Buttons „Nach Quelldateien“ (ohne Dateien deaktiviert), „Text / CUE einfügen …“ und „Online abgleichen …“.
+- **Head:** “CHAPTERS”, count, status badge, on the right “+ Chapter” (ghost) and the menu “Generate chapters ▾” with:
+  - “From source files”, below it indented the check box “Titles from file tags”
+  - “From first file” (existing chapters, e.g. from an M4B)
+  - divider
+  - “Paste text / CUE …”: shows a monospace textarea with “Cancel”/“Apply” above the table
+  - “Open chapter file …” (desktop: native dialog, Docker: picker dialog in chapter mode)
+  - The menu closes on a click outside and with Esc.
+- **Table:** # | Start | Title | Length | ✕
+  - Start as a monospace input `hh:mm:ss`. Re-sort after a change.
+  - Length computed (next start or total duration minus start), display only.
+  - Inputs borderless, border only on hover/focus. ✕ only on hover/focus of the row.
+  - “+ Chapter” appends a chapter 60 s after the last one and focuses its title.
+  - Generated titles use the word of the current language (“Chapter 1” / “Kapitel 1”), because they are written into the file.
+- **Live validation in the head:**
+  - red “Chapter is beyond the end” if a start is ≥ total duration; the rows concerned are red
+  - yellow “First chapter does not start at 0”
+- **Empty state:** dashed box “No chapters yet.” with the buttons “From source files” (disabled without files), “Paste text / CUE …” and “Look up online …”.
 
-### 2.5 Fußleiste „Kodierung + Ausgabe“
+### 2.5 Footer “Encoding + output”
 
 - Grid `auto | 1fr | auto`:
-  1. **Codec** (AAC-LC / Opus (kein Apple Books) / Kopieren (ohne Neukodierung)), **Bitrate** als Select (32, 48, 64, 96, 128, 192 kbps, Default 64), **Kanäle**, **Samplerate**.
-     Bei „Kopieren“ sind Bitrate, Kanäle und Samplerate deaktiviert. Daneben gedimmt die geschätzte Größe ≈ Dauer × Bitrate / 8.
-  2. **Ausgabe:** Pfadfeld (füllt sich automatisch wie bisher) und „Speichern unter …“ (nur Desktop).
-  3. Primärbutton **„Hörbuch erstellen“**, der einzige Akzent-Button der Seite. Deaktiviert ohne Dateien oder Ausgabepfad.
-- **Während des Kodierens** ersetzt eine Fortschrittszeile die Fußleiste: Balken über die volle Breite · „29 % · 00:01:12 vergangen · noch ca. 00:02:40“ · „Abbrechen“.
-  Restzeit = vergangen / progress − vergangen, erst ab 2 % anzeigen. Eingaben in Sidebar und Hauptbereich sind währenddessen disabled.
-- **Neuladen und Abmelden während einer Konvertierung:** Die Oberfläche merkt sich den laufenden Job (`sessionStorage`). Nach dem Neuladen der Seite zeigt die Fußleiste wieder
-  Fortschritt und „Abbrechen“ (Eingaben bleiben gesperrt, die Projektdaten selbst werden nicht wiederhergestellt). **Abmelden bricht eine laufende Konvertierung ab:**
-  der Server beendet beim Abmelden alle laufenden Jobs (nur mit gültiger Sitzung), die Oberfläche fragt vorher nach. Ein zweiter Job auf dieselbe Ausgabedatei wird abgelehnt.
-- **„Abbrechen“ fragt nach** (Desktop über das bestehende `TAURI.dialog.ask`, Browser über `confirm`): „Vorgang abbrechen? Die halb fertige Datei wird verworfen.“
-- **Ergebniszeile** über der Fußleiste, bis „OK“ geklickt wird: grün „Fertig – <Pfad>“, rot „Fehler“ mit der Meldung in Monospace, grau „Abgebrochen – Es wurde keine Datei geschrieben.“
-- Auch alle anderen Fehler (Probe, Import usw.) dort als rote Zeile anzeigen. Das alte `#err` am Seitenende entfällt.
+  1. **Codec** (AAC-LC / Opus (no Apple Books) / Copy (no re-encoding)), **Bitrate** as a select (32, 48, 64, 96, 128, 192 kbps, default 64), **Channels**, **Sample rate**.
+     With “Copy”, bitrate, channels and sample rate are disabled. Next to it, dimmed, the estimated size ≈ duration × bitrate / 8.
+  2. **Output:** path field (filled automatically) and “Save as …” (desktop only).
+  3. Primary button **“Create audiobook”**, the only accent button of the page. Disabled without files or output path.
+- **While encoding** a progress line replaces the footer: bar over the full width · “29% · 00:01:12 elapsed · about 00:02:40 left” · “Cancel”.
+  Remaining time = elapsed / progress − elapsed, shown only from 2 %. Inputs in sidebar and main area are disabled meanwhile.
+- **Reload and sign-out during a conversion:** the interface remembers the running job (`sessionStorage`). After reloading the page the footer shows
+  progress and “Cancel” again (inputs stay locked, the project data itself is not restored). **Signing out cancels a running conversion:**
+  the server ends all running jobs on sign-out (only with a valid session), the interface asks first. A second job on the same output file is rejected.
+- **“Cancel” asks first** (desktop through `TAURI.dialog.ask`, browser through `confirm`): “Cancel the conversion? The half-finished file is discarded.”
+- **Result line** above the footer until “OK” is clicked: green “Done – <path>”, red “Error” with the message in monospace, grey “Cancelled – No file was written.”
+- All other errors (probe, import and so on) also appear there as a red line.
 
-### 2.6 Dialog „Online-Abgleich“ (`<dialog>`, modal, max. 760 px breit)
+### 2.6 Dialog “Online lookup” (`<dialog>`, modal, max. 760 px wide)
 
-- **Kopf:** „Online-Abgleich Audible / Audnexus“. ✕ und Esc schließen.
-- **Suchzeile:** Feld (vorbelegt mit der ASIN oder „Titel Autor“), Region (de, us, uk, fr, it, es, ca, au, jp, in), „Suchen“. Ist das Feld vorbelegt, sofort suchen.
-- **Treffer** (scrollbar, max. 46vh): Thumbnail 52 px · fett der Titel – Untertitel · „Autor · Sprecher: … · Serie Band · Jahr · Sprache“ · rechts die Laufzeit und ein Badge:
-  grün „Laufzeit passt“ (|Δ| < 5 s zu den Quelldateien) oder gelb „Dateien +hh:mm:ss“ / „Dateien −hh:mm:ss“.
-  Klick wählt aus (Akzent-Hintergrund), Doppelklick übernimmt direkt.
-- **Fuß:** „Übernehmen:“ mit den Checkboxen Metadaten / Cover / Kapitel / Intro abziehen (Tooltip wie bisher), rechts der Primärbutton „Übernehmen“ (ohne Auswahl deaktiviert).
-- Während `online_book` lädt, zeigt der Button „Lade …“ und ist deaktiviert. Danach schließt der Dialog;
-  Hinweise wie „keine Kapitel bei Audnexus“ erscheinen als Ergebniszeile.
+- **Head:** “Online lookup Audible / Audnexus”. ✕ and Esc close.
+- **Search line:** field (prefilled with the ASIN or “title author”), region (de, us, uk, fr, it, es, ca, au, jp, in), “Search”. If the field is prefilled, search at once.
+- **Results** (scrollable, max. 46vh): thumbnail 52 px · title in bold – subtitle · “authors · Narrator: … · series book · year · language” · on the right the runtime and a badge:
+  green “Runtime matches” or yellow “Files +hh:mm:ss” / “Files −hh:mm:ss”.
+  A click selects (accent background), a double click applies directly.
+- **Foot:** “Apply:” with the check boxes Metadata / Cover / Chapters / Subtract intro (with tooltip), on the right the primary button “Apply” (disabled without a selection).
+- While `online_book` loads, the button shows “Loading …” and is disabled. Then the dialog closes;
+  notes such as “no chapters at Audnexus” appear as a result line.
 
-## 3. Gestaltung
+## 3. Design
 
-- Ruhig und dicht, keine Emojis, keine Verläufe.
-- Schrift `system-ui`. Zeiten und Dauern in Monospace mit `tabular-nums`.
-- Farben als CSS-Variablen, hell und dunkel über `prefers-color-scheme` (Werte aus `:root` / `[data-theme=dark]` im Mockup):
+- Calm and dense, no emojis, no gradients.
+- Font `system-ui`. Times and durations in monospace with `tabular-nums`.
+- Colours as CSS variables, light and dark via `prefers-color-scheme` (values from `:root` / `[data-theme=dark]` in the mockup):
 
-  | Rolle | Hell | Dunkel |
+  | Role | Light | Dark |
   |---|---|---|
-  | Hintergrund | `#f6f5f3` | `#1b1b1a` |
-  | Fläche | `#ffffff` | `#242423` |
-  | Linie | `#dddbd6` | `#383735` |
+  | Background | `#f6f5f3` | `#1b1b1a` |
+  | Surface | `#ffffff` | `#242423` |
+  | Line | `#dddbd6` | `#383735` |
   | Text | `#1d1d1b` | `#ecebe7` |
-  | Gedimmt | `#6b6a66` | `#9c9a94` |
-  | Akzent (Kupfer) | `#b4561f` | `#e08a4f` |
-  | OK / Warnung / Fehler | `#2f7d4f` / `#9a6a00` / `#b3261e` | `#6cc48f` / `#e2b54a` / `#f08a80` |
+  | Muted | `#6b6a66` | `#9c9a94` |
+  | Accent (copper) | `#b4561f` | `#e08a4f` |
+  | OK / warning / error | `#2f7d4f` / `#9a6a00` / `#b3261e` | `#6cc48f` / `#e2b54a` / `#f08a80` |
 
-  Status jeweils mit hellem Hintergrundton (`--ok-soft`, `--warn-soft`, `--err-soft`).
-  Genau **ein** Akzent: nur für Primärbutton, Fokusring, Auswahl und Fortschritt.
-- Radius 6 px (Felder/Buttons), 10 px (Karten/Tabellen), 12 px (Dialog).
-- Sichtbarer Fokusring (2 px Akzent) auf allen bedienbaren Elementen. `prefers-reduced-motion` schaltet Animationen ab.
+  Status colours each with a light background tone (`--ok-soft`, `--warn-soft`, `--err-soft`).
+  Exactly **one** accent: only for the primary button, focus ring, selection and progress.
+- Radius 6 px (fields/buttons), 10 px (cards/tables), 12 px (dialog).
+- Visible focus ring (2 px accent) on all controls. `prefers-reduced-motion` switches animations off.
 
-## 4. Tastatur
+## 4. Keyboard
 
-Strg+O Dateien hinzufügen (Desktop) · Strg+F Online-Abgleich · Strg+Enter Hörbuch erstellen · Esc schließt Menü/Dialog · Enter im Suchfeld sucht.
+Ctrl+O add files · Ctrl+F online lookup · Ctrl+Enter create audiobook · Esc closes menu/dialog · Enter in the search field searches.
 
-## 5. Drag & Drop (Desktop)
+## 5. Drag & drop (desktop)
 
-- Tauri v2 liefert Dateipfade nicht über das HTML5-`drop`, sondern über `window.__TAURI__.webview.getCurrentWebview().onDragDropEvent(e => …)`
-  mit `e.payload.type === 'drop'` und `e.payload.paths`. `withGlobalTauri` ist bereits aktiv; prüfen, ob dafür eine Permission in
-  `src-tauri/capabilities/default.json` nötig ist, und sie gegebenenfalls ergänzen.
-- Audio/Ordner → `probe` (an die Liste anhängen), .jpg/.png → Cover, .cue/.txt → Kapitel-Import.
-- Im Docker-Modus gibt es kein Datei-Drag & Drop von außen, dort nur das Sortieren der Liste.
+- Tauri v2 does not deliver file paths through the HTML5 `drop`, but through `window.__TAURI__.webview.getCurrentWebview().onDragDropEvent(e => …)`
+  with `e.payload.type === 'drop'` and `e.payload.paths`. `withGlobalTauri` is already on.
+- Audio/folder → `probe` (append to the list), .jpg/.png → cover, .cue/.txt → chapter import.
+- In Docker mode there is no file drag & drop from outside, only sorting the list.
 
-## 6. Abnahme
+## 6. Acceptance
 
-- [ ] Desktop-App und Docker nutzen dieselbe Datei; gleiche Knöpfe in beiden Modi: am Desktop native Dialoge, im Docker-Modus der Auswahl-Dialog (keine Tabs); nur „Speichern unter …“ ist Desktop-only.
-- [ ] Im Standardfenster 1200×860 und bei 1024×700 ist „Hörbuch erstellen“ ohne Scrollen sichtbar.
-- [ ] Drag & Drop und ↑/↓ ändern Dateiliste und `project().files` gleich.
-- [ ] Die Kapitel-Validierung reagiert sofort auf Änderungen an Dateien und Startzeiten.
-- [ ] Fortschritt, Abbruch, Fehler und Erfolg erscheinen in der Fußleiste; danach ist die UI wieder bedienbar.
-- [ ] Hell- und Dunkelmodus folgen dem System.
-- [ ] `cargo test` läuft weiter.
+- [ ] Desktop app and Docker use the same file; same buttons in both modes: native dialogs on the desktop, the picker dialog in Docker mode (no tabs); only “Save as …” is desktop only.
+- [ ] In the default window 1200×860 and at 1024×700, “Create audiobook” is visible without scrolling.
+- [ ] Drag & drop and ↑/↓ change file list and `project().files` alike.
+- [ ] Chapter validation reacts at once to changes of files and start times.
+- [ ] Progress, cancel, error and success appear in the footer; afterwards the UI is usable again.
+- [ ] Light and dark mode follow the system.
+- [ ] Both languages show no untranslated texts.
+- [ ] `cargo test` still passes.
 
-## 7. Stand der Umsetzung und bewusste Abweichungen
+## 7. State of the implementation and deliberate deviations
 
-Alle Punkte der Abnahme (Abschnitt 6) wurden im echten Desktop-Fenster (Linux, Xvfb) bzw. für den Docker-Modus in WebKitGTK durchgespielt und bestanden;
-nicht geprüft sind Chrome/Firefox sowie Windows und macOS.
+The acceptance items (section 6) were run through in the real desktop window (Linux, Xvfb) and, for Docker mode, in WebKitGTK; the Docker interface is also used in Chrome and Firefox.
+Windows and macOS have not been tested.
 
-Abweichungen vom Wortlaut dieser Spezifikation (jeweils mit Grund):
+Deviations from the wording of the original specification (with reason):
 
-| Punkt | Umsetzung | Grund |
+| Item | Implementation | Reason |
 |---|---|---|
-| „Abmelden“ | Button in der Kopfzeile, nur sichtbar bei aktivem Login (`window.ABC_AUTH`) | Gehört zum Anmeldeseiten-Umbau, ist in der Spezifikation nicht vorgesehen |
-| `<body>`-Tag, Theme | `<body>` bleibt exakt ohne Attribute, Hell/Dunkel nur über `prefers-color-scheme` (kein `[data-theme]`) | Der Server hängt `window.ABC_AUTH` per Textersetzung hinter das erste `<body>` |
-| Docker: Dateiauswahl | Auswahl-Dialog (2.2.1) statt der ursprünglich vorgesehenen Tabs „Projekt / Server-Dateien“ | Nutzerentscheidung nach Praxistest: Tab-Wechsel, Einzelklicks und die nicht sofort aktualisierte Liste störten |
-| Docker-Leerzustand der Drop-Zone | Text „Audiodateien vom Server hinzufügen“, Klick öffnet den Auswahl-Dialog | Im Browser gibt es kein Ziehen von außen |
-| Cover-Klick im Docker-Modus | Öffnet den Auswahl-Dialog im Modus Bild | Gleiches Verhalten wie am Desktop |
-| Titelvorschlag | Ordnername bei mehreren Dateien bzw. Ordner (vorher: Dateiname der ersten Datei, z. B. „01“) | Der Dateiname ist als Buchtitel nutzlos; gilt in beiden Modi |
-| Doppelte Dateinamen | Ordnername in der zweiten Zeile des Dateieintrags | Sonst nicht unterscheidbar (CD1/CD2) |
-| „Laufzeit passt“ bei Suchtreffern | ±60 s statt 5 s | Die Suche (`online_search`) liefert nur ganze Minuten (`runtime_min`) |
-| Kapitelstart | `hh:mm:ss`, bei Sekundenbruchteilen zusätzlich `.mmm` | Audnexus-Zeiten sollen beim Bearbeiten keine Genauigkeit verlieren |
-| Samplerate | Auswahl 16000, 22050, 24000, 32000, 44100, 48000 Hz (wie vor dem Umbau) | Der Mockup kannte nur drei Werte; die alte Liste soll nicht verloren gehen |
-| Gemischte Formate | Hinweis bei abweichendem Codec, Samplerate **oder** Kanalzahl | Der Kopieren-Modus im Kern verlangt alle drei gleich |
-| Info-Zeile nach „Übernehmen“ | Zusätzlich zu Fehlern gibt es eine neutrale Ergebniszeile „Übernommen: …“ | Ersetzt die frühere Statusmeldung des Online-Abgleichs und zeigt Hinweise wie „keine Kapitel bei Audnexus“ |
+| “Sign out” | button in the header, only visible with an active login (`window.ABC_AUTH`) | belongs to the login page rework |
+| `<body>` tag, theme | `<body>` stays exactly without attributes, light/dark only via `prefers-color-scheme` (no `[data-theme]`) | the server inserts `window.ABC_AUTH` by text replacement after the first `<body>` |
+| Docker: choosing files | picker dialog (2.2.1) instead of the originally planned tabs “Project / Server files” | user decision after trying it: switching tabs, single clicks and a list that did not update at once were annoying |
+| Docker empty state of the drop zone | text “Add audio files from the server”, a click opens the picker dialog | a browser allows no dragging from outside |
+| Cover click in Docker mode | opens the picker dialog in image mode | same behaviour as on the desktop |
+| Title suggestion | folder name with several files or a folder | the file name (e.g. “01”) is useless as a book title |
+| Identical file names | folder name in the second line of the file entry | otherwise indistinguishable (CD1/CD2) |
+| “Runtime matches” for results | ±60 s instead of 5 s | the search (`online_search`) only returns whole minutes (`runtime_min`) |
+| Chapter start | `hh:mm:ss`, with fractions of a second additionally `.mmm` | Audnexus times must not lose precision when edited |
+| Sample rate | choice of 16000, 22050, 24000, 32000, 44100, 48000 Hz | the mockup only knew three values |
+| Mixed formats | hint with differing codec, sample rate **or** channel count | copy mode in the core needs all three to be equal |
+| Info line after “Apply” | besides errors there is a neutral result line “Applied: …” | shows notes such as “no chapters at Audnexus” |
 
-Bekanntes Risiko: Auf Windows fängt Tauri (`dragDropEnabled`) das Ziehen im Fenster ab, das HTML5-Sortieren der Dateiliste kann dort versagen (↑/↓ funktioniert überall).
+Known risk: on Windows Tauri (`dragDropEnabled`) intercepts dragging inside the window, so the HTML5 sorting of the file list may fail there (↑/↓ works everywhere).
