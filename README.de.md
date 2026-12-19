@@ -1,5 +1,7 @@
 # Audiobook Creator
 
+![Audiobook Creator](assets/banner.svg)
+
 [English](README.md) · **Deutsch**
 
 > 🤖 **Diese Software wurde vollständig mit KI geschrieben** (Claude Code von Anthropic) – Code, Oberfläche und Dokumentation. Nutzung auf eigene Verantwortung.
