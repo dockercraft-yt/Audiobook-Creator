@@ -1,7 +1,8 @@
 services:
   audiobook-creator:
     container_name: audiobook-creator
-    build: .
+    # Ready-made image from GitHub (x86_64). To build from source instead, replace this line with: build: .
+    image: ghcr.io/dockercraft-yt/audiobook-creator:latest
     ports:
       # Reachable locally only. Change deliberately for LAN/reverse proxy (and set a password then!).
       - "127.0.0.1:8080:8080"

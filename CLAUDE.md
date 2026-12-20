@@ -111,16 +111,16 @@ Wichtige technische Entscheidungen / Fallstricke:
 
 ## Betrieb (Docker)
 
-`docker compose up -d --build` → http://localhost:8080 (Port nur an `127.0.0.1`). Variablen (siehe `.env.example`, `README.md`):
+`docker compose up -d` → http://localhost:8080 (Port nur an `127.0.0.1`). `compose.yml` nutzt das fertige Image von GHCR; lokale Änderungen testen mit `build: .` statt `image:` (nicht so committen). Variablen (siehe `.env.example`, `README.md`):
 `ABC_AUTH` (`on`/`off`), `ABC_USER` (Standard `admin`), `ABC_PASSWORD` / `ABC_PASSWORD_FILE`, `ABC_SESSION_HOURS` (Standard 12), `ABC_ROOT` (Dateizugriff begrenzen),
-`ABC_BIND`, `ABC_LOG`, `ABC_LOG_FILE`, `ABC_FFMPEG`, `ABC_FFPROBE`. Das laufende Container des Nutzers wird nur auf Wunsch neu gestartet (`docker compose up -d --build`).
+`ABC_BIND`, `ABC_LOG`, `ABC_LOG_FILE`, `ABC_FFMPEG`, `ABC_FFPROBE`. Das laufende Container des Nutzers wird nur auf Wunsch neu gestartet (`docker compose pull && docker compose up -d`).
 
 ## Entwickeln – alles im Container (nichts auf dem Host installieren)
 
 ```
 docker compose -f compose.dev.yml run --rm dev cargo test --workspace
 docker compose -f compose.dev.yml run --rm dev cargo build --workspace      # VOR Praxistests mit target/debug/*: cargo test baut die Binärdateien nicht neu
-docker compose build                                                         # Produktiv-Image
+docker build -t audiobook-creator .                                                           # Produktiv-Image
 # AppImage nach dist/:
 docker compose -f compose.dev.yml run --rm -e APPIMAGE_EXTRACT_AND_RUN=1 -e NO_STRIP=1 dev sh -c \
   'cd src-tauri && /cargo/bin/cargo-tauri tauri build --bundles appimage && cp /work/target/release/bundle/appimage/*.AppImage /work/dist/'

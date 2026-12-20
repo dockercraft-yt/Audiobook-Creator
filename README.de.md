@@ -35,15 +35,12 @@ Die Oberfläche gibt es auf **Deutsch und Englisch** (folgt der Browser- bzw. Sy
 ```
 cp .env.example .env        # Zugang eintragen und für den Login ABC_AUTH=on setzen (siehe unten)
 mkdir -p data               # hier liegen Quell- und Zieldateien
-docker compose up -d --build
+docker compose up -d
 ```
-Dann http://localhost:8080 öffnen. Das Image ist ca. 220 MB groß (statisch gebaute App + Alpine mit FFmpeg).
+Dann http://localhost:8080 öffnen. `compose.yml` nutzt das fertige Image `ghcr.io/dockercraft-yt/audiobook-creator:latest` (nur x86_64, ca. 220 MB).
+Aktualisieren: `docker compose pull && docker compose up -d`.
 
-Ab dem ersten Release gibt es das Image auch fertig (nur x86_64), dann ohne eigenen Build:
-```
-docker pull ghcr.io/dockercraft-yt/audiobook-creator:latest
-```
-In `compose.yml` dafür `build: .` durch `image: ghcr.io/dockercraft-yt/audiobook-creator:latest` ersetzen.
+Wer das Image selbst bauen will, ersetzt in `compose.yml` die Zeile `image:` durch `build: .` und startet mit `docker compose up -d --build`.
 
 ### Desktop
 - **Linux:** AppImage, deb oder rpm aus den Releases (oder selbst gebaut, siehe „Builds“). FFmpeg muss auf dem System installiert sein.
@@ -118,7 +115,7 @@ Die Tests prüfen u. a. echte Encodes (Cover, Tags, gemischte Quellen, Opus, Kop
 
 ### Builds
 ```
-docker compose build                       # Docker-Image
+docker build -t audiobook-creator .                         # Docker-Image
 # Linux-AppImage nach dist/:
 docker compose -f compose.dev.yml run --rm -e APPIMAGE_EXTRACT_AND_RUN=1 -e NO_STRIP=1 dev sh -c \
   'cd src-tauri && /cargo/bin/cargo-tauri tauri build --bundles appimage && cp /work/target/release/bundle/appimage/*.AppImage /work/dist/'
