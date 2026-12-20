@@ -12,6 +12,12 @@ Zusätzlich gelten die globalen Regeln des Nutzers (außerhalb des Repos).
 
 ## Offene Punkte
 
+- **Screenshots für die Doku (angefangen am 2026-12-20, nächster Schritt):** mit erfundenen Beispieldaten („The Fog Tower“ von Anna Example, eigenes Cover, stille MP3s), nach `docs/screenshots/`,
+  in `README.md` (Englisch) und `README.de.md` (Deutsch) einbinden. Geplant: Hauptfenster EN, DE und dunkel, dazu der Server-Auswahl-Dialog.
+  Stand: nur die drei Dialog-Aufnahmen liegen in `dist/screenshots/`, **die Hauptfenster-Aufnahmen fehlen** (Lauf abgebrochen).
+  Skripte in `dist/screenshots/scripts/` (`Dockerfile` = kleines Aufnahme-Image auf Debian, `gen.sh` = Beispiel-MP3s, `cover.svg`, `view.py <en|de> <Suffix>`; dunkel per `GTK_THEME=Adwaita:dark`).
+  Server dafür: das veröffentlichte Image mit `ABC_AUTH=off` und den Beispieldaten unter `/data`; Aufnahme-Container mit `--network container:<Server>` **und `--init`** (sonst hängt `xvfb-run`),
+  `GDK_SCALE=2`, Xvfb 2400x1720, Ausgabe nach `/out`, Skripte nach `/s`.
 - **Windows:** Der Installer lief noch nie auf einem echten Windows. Prüfen: Installation, Start, Dateiauswahl, Encode, Abbruch, Logdatei (`%LOCALAPPDATA%\io.github.audiobook-creator\logs`),
   kein Konsolenfenster beim Start von ffmpeg/ffprobe (`crates/core/src/lib.rs::command`). Er ist unsigniert (SmartScreen-Warnung), die WebView2-Laufzeit lädt er bei Bedarf nach.
 - **Drag & Drop auf Windows:** Mit `dragDropEnabled` (Tauri-Standard) fängt Tauri das Ziehen ab, das HTML5-Sortieren der Dateiliste kann dort versagen (↑/↓ geht immer).
