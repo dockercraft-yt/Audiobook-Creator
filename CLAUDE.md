@@ -12,20 +12,19 @@ Zusätzlich gelten die globalen Regeln des Nutzers (außerhalb des Repos).
 
 ## Offene Punkte
 
-- **Screenshots für die Doku (angefangen am 2026-12-20, nächster Schritt):** mit erfundenen Beispieldaten („The Fog Tower“ von Anna Example, eigenes Cover, stille MP3s), nach `docs/screenshots/`,
-  in `README.md` (Englisch) und `README.de.md` (Deutsch) einbinden. Geplant: Hauptfenster EN, DE und dunkel, dazu der Server-Auswahl-Dialog.
-  Stand: nur die drei Dialog-Aufnahmen liegen in `dist/screenshots/`, **die Hauptfenster-Aufnahmen fehlen** (Lauf abgebrochen).
-  Skripte in `dist/screenshots/scripts/` (`Dockerfile` = kleines Aufnahme-Image auf Debian, `gen.sh` = Beispiel-MP3s, `cover.svg`, `view.py <en|de> <Suffix>`; dunkel per `GTK_THEME=Adwaita:dark`).
-  Server dafür: das veröffentlichte Image mit `ABC_AUTH=off` und den Beispieldaten unter `/data`; Aufnahme-Container mit `--network container:<Server>` **und `--init`** (sonst hängt `xvfb-run`),
-  `GDK_SCALE=2`, Xvfb 2400x1720, Ausgabe nach `/out`, Skripte nach `/s`.
+- **Screenshots (erledigt am 2026-12-20, noch nicht committet):** `docs/screenshots/` (Hauptfenster EN/DE/dunkel, Server-Dialog EN/DE) sind in `README.md` und `README.de.md` eingebunden.
+  Neu aufnehmen, falls sich die Oberfläche ändert: Skripte in `dist/screenshots/scripts/` (`Dockerfile`, `gen.sh` = Beispiel-MP3s, `cover.svg`, `view.py <en|de> <Suffix>`; dunkel mit Umgebungsvariable `DARK=1`,
+  `GTK_THEME` wirkt in WebKit nicht). Server: das veröffentlichte Image mit `ABC_AUTH=off` und den Beispieldaten unter `/data`; Aufnahme-Container mit `--network container:<Server>` **und `--init`**,
+  `GDK_SCALE=2`, Xvfb 2400x1720, `-v …:/out`, `-v …/scripts:/s`; Bilder danach mit ImageMagick auf 128 Farben verkleinern (je ~100 KB). In zsh Umgebungsvariablen nicht per `${x:+-e A=1}` zusammensetzen (kein Word-Splitting).
 - **Windows:** Der Installer lief noch nie auf einem echten Windows. Prüfen: Installation, Start, Dateiauswahl, Encode, Abbruch, Logdatei (`%LOCALAPPDATA%\io.github.audiobook-creator\logs`),
   kein Konsolenfenster beim Start von ffmpeg/ffprobe (`crates/core/src/lib.rs::command`). Er ist unsigniert (SmartScreen-Warnung), die WebView2-Laufzeit lädt er bei Bedarf nach.
 - **Drag & Drop auf Windows:** Mit `dragDropEnabled` (Tauri-Standard) fängt Tauri das Ziehen ab, das HTML5-Sortieren der Dateiliste kann dort versagen (↑/↓ geht immer).
   Falls nötig: Sortierung ohne HTML5-DnD (Maus-Ereignisse) umbauen.
 - **Kapitel bei geänderten Dateien:** bewusst vertagt. Sie bleiben unverändert, wenn Dateien hinzukommen, entfallen oder umsortiert werden.
   Kein automatisches Neuerzeugen mit Rückfrage einbauen (der Nutzer mochte die Abfrage nicht).
-- **Nicht geprüft:** Online-Dialog und Desktop-App seit der Übersetzung nicht im Fenster durchgeklickt; „Speichern unter …“ (nativer Dialog) nie mit echter Auswahl.
-
+- **Geprüft am 2026-12-20 (Linux, Xvfb):** Online-Dialog (Docker-UI, EN/DE, Strg+F, Suche, Anwenden mit Metadaten/Cover/Kapiteln) und Desktop-App (Dateien-/Ordner-Dialog, „Speichern unter …“ mit echter Auswahl, Kapitel aus Dateien, Encode, Abbruch mit Rückfrage ohne Restdatei, Logfile).
+  Tricks: GTK-Ordnerdialog steht ohne gvfs in „Recent“ → erst „Home“ anklicken, dann Strg+L + Pfad + Enter. Dev-Volumes (`cargo-cache`, `target-cache`) einmalig mit `--user root … chown -R 1000:1000 /cargo /work/target` freigeben.
+  Das Aufnahme-Image braucht `glib-networking` + `ca-certificates`, sonst laden Vorschaubilder (HTTPS) nicht. Offen bleibt nur das echte Windows.
 ## Entschieden (Nutzer)
 
 - **HE-AAC** entfällt (braucht `libfdk_aac`). Die Serien-Gesamtzahl („von X“) liefert der Online-Abgleich nicht, sie wird von Hand eingetragen.

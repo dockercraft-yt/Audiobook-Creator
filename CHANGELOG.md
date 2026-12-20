@@ -5,6 +5,9 @@ the version number is in `VERSION`, `Cargo.toml` and `src-tauri/tauri.conf.json`
 
 ## [Unreleased]
 
+### Added
+- Screenshots (English, German, dark) in `README.md` and `README.de.md`, taken with made-up sample data.
+
 ### Planned
 - Test the Windows installer on a real Windows; make sorting the file list by dragging reliable on Windows.
 - Even smaller Docker image with an own minimal FFmpeg build (today 219 MB, about 211 MB of it Alpine's FFmpeg); would also simplify the GPL question.

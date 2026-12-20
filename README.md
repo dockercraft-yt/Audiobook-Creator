@@ -83,6 +83,15 @@ You choose files with the native dialogs of the operating system; files, folders
 
 ## Interface
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/main-dark.png">
+  <img src="docs/screenshots/main.png" alt="Main window with the sample book “The Fog Tower”: source files, book metadata, chapters and encoding settings">
+</picture>
+
+In the Docker variant the buttons open a dialog to choose files on the server:
+
+![Dialog for choosing audio files on the server](docs/screenshots/file-picker.png)
+
 Header with title and total duration · **source files** on the left · **book** (cover and metadata) and **chapters** on the right · **encoding and output** with the button “Create audiobook” at the bottom.
 While encoding, a progress line replaces the footer; errors, “Done” and “Cancelled” appear there as a line. Light and dark follow the system.
 

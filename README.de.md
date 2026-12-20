@@ -83,6 +83,12 @@ Dateien wählst du über die nativen Dialoge des Betriebssystems; Dateien, Ordne
 
 ## Oberfläche
 
+![Hauptfenster mit dem Beispielbuch „The Fog Tower“: Quelldateien, Buchdaten, Kapitel und Kodierung](docs/screenshots/main-de.png)
+
+In der Docker-Variante öffnen die Knöpfe einen Dialog zur Auswahl von Dateien auf dem Server:
+
+![Dialog zur Auswahl von Audiodateien auf dem Server](docs/screenshots/file-picker-de.png)
+
 Kopfzeile mit Titel und Gesamtdauer · links die **Quelldateien** · rechts **Buch** (Cover und Metadaten) und **Kapitel** · unten **Kodierung und Ausgabe** mit dem Knopf „Hörbuch erstellen“.
 Während des Kodierens ersetzt eine Fortschrittszeile die Fußleiste; Fehler, „Fertig“ und „Abgebrochen“ erscheinen dort als Zeile. Hell und Dunkel folgen dem System.
 
