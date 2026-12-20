@@ -21,7 +21,8 @@ Zusätzlich gelten die globalen Regeln des Nutzers (außerhalb des Repos).
 
 ## Erledigt / Werkzeugnotizen
 
-- **Screenshots (2026-12-20):** `docs/screenshots/` (Hauptfenster EN/DE/dunkel, Server-Dialog EN/DE) sind in `README.md` und `README.de.md` eingebunden.
+- **Screenshots (2026-12-20):** `docs/screenshots/` (Titelbild `main-split[-de].png` = Hauptfenster hell/dunkel diagonal geteilt, Server-Dialog EN/DE) sind in `README.md` und `README.de.md` eingebunden.
+  Das Titelbild entsteht aus je einer hellen und dunklen Aufnahme (`view.py en|de`, dunkel mit `DARK=1`, Suffix frei) per ImageMagick: Maske `polygon 0,0 1040,0 560,1147 0,1147` (weiß = hell), Linie `#e08a4f` 3 px; die Einzelaufnahmen liegen nicht im Repo.
   Neu aufnehmen, falls sich die Oberfläche ändert: Skripte in `dist/screenshots/scripts/` (`Dockerfile`, `gen.sh` = Beispiel-MP3s, `cover.svg`, `view.py <en|de> <Suffix>`; dunkel mit Umgebungsvariable `DARK=1`,
   `GTK_THEME` wirkt in WebKit nicht). Server: das veröffentlichte Image mit `ABC_AUTH=off` und den Beispieldaten unter `/data`; Aufnahme-Container mit `--network container:<Server>` **und `--init`**,
   `GDK_SCALE=2`, Xvfb 2400x1720, `-v …:/out`, `-v …/scripts:/s`; Bilder danach mit ImageMagick auf 128 Farben verkleinern (je ~100 KB). In zsh Umgebungsvariablen nicht per `${x:+-e A=1}` zusammensetzen (kein Word-Splitting).

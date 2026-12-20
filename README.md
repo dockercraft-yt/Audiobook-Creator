@@ -12,6 +12,8 @@ efficiently encoded with a selectable codec and bitrate. Runs as a **desktop app
 The same user interface and program logic are behind both variants; desktop and Docker differ only in how files are chosen.
 The interface is available in **English and German** (follows the browser or system language, switchable in the header).
 
+![Main window in light and dark: source files, book metadata, chapters and encoding settings, shown with the sample book “The Fog Tower”](docs/screenshots/main-split.png)
+
 ## Features
 
 - **Sources:** several files or whole folders (MP3, M4A, M4B, AAC, FLAC, OGG, Opus, WAV, WMA), sorted naturally (“2” before “10”), order changeable by dragging or ↑/↓.
@@ -82,11 +84,6 @@ You choose files with the native dialogs of the operating system; files, folders
 - **FFmpeg:** on Windows `ffmpeg` and `ffprobe` are next to the program file. On Linux the app uses the system's FFmpeg (the deb/rpm packages depend on it).
 
 ## Interface
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/main-dark.png">
-  <img src="docs/screenshots/main.png" alt="Main window with the sample book “The Fog Tower”: source files, book metadata, chapters and encoding settings">
-</picture>
 
 In the Docker variant the buttons open a dialog to choose files on the server:
 

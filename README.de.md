@@ -12,6 +12,8 @@ effizient kodiert mit einstellbarem Codec und einstellbarer Bitrate. Läuft als 
 Dieselbe Oberfläche und dieselbe Programmlogik stehen hinter beiden Varianten; Desktop und Docker unterscheiden sich nur darin, wie Dateien ausgewählt werden.
 Die Oberfläche gibt es auf **Deutsch und Englisch** (folgt der Browser- bzw. Systemsprache, in der Kopfzeile umschaltbar).
 
+![Hauptfenster hell und dunkel: Quelldateien, Buchdaten, Kapitel und Kodierung, gezeigt am Beispielbuch „The Fog Tower“](docs/screenshots/main-split-de.png)
+
 ## Funktionen
 
 - **Quellen:** mehrere Dateien oder ganze Ordner (MP3, M4A, M4B, AAC, FLAC, OGG, Opus, WAV, WMA), natürlich sortiert („2“ vor „10“), Reihenfolge per Ziehen oder ↑/↓ änderbar.
@@ -82,8 +84,6 @@ Dateien wählst du über die nativen Dialoge des Betriebssystems; Dateien, Ordne
 - **FFmpeg:** Unter Windows liegen `ffmpeg` und `ffprobe` neben der Programmdatei. Unter Linux nutzt die App das FFmpeg des Systems (deb/rpm-Paket hängen davon ab).
 
 ## Oberfläche
-
-![Hauptfenster mit dem Beispielbuch „The Fog Tower“: Quelldateien, Buchdaten, Kapitel und Kodierung](docs/screenshots/main-de.png)
 
 In der Docker-Variante öffnen die Knöpfe einen Dialog zur Auswahl von Dateien auf dem Server:
 
