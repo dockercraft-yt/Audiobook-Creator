@@ -1,0 +1,68 @@
+name: Bug report
+description: Something does not work as expected
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a problem. Please write in English or German.
+        **This page is public:** remove passwords, user names and private paths from logs and screenshots.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Add files …
+        2. Click “Create audiobook”
+        3. …
+    validations:
+      required: true
+  - type: dropdown
+    id: variant
+    attributes:
+      label: Variant
+      options:
+        - Docker
+        - Linux AppImage
+        - Linux deb
+        - Linux rpm
+        - Windows installer
+        - Built from source
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The release or image tag you use.
+      placeholder: "0.1.1"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Operating system; for Docker also the browser.
+      placeholder: "Ubuntu 26.04, Firefox"
+  - type: textarea
+    id: source
+    attributes:
+      label: Source files and settings
+      description: Format and number of files, codec, bitrate – if the problem is about reading or encoding.
+      placeholder: "67 MP3 files, AAC-LC 64 kbps, with cover"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error message and log
+      description: |
+        Docker: `docker compose logs`. Linux app: `~/.local/share/io.github.audiobook-creator/logs/`.
+        Windows: `%LOCALAPPDATA%\io.github.audiobook-creator\logs`. More detail with `ABC_LOG=debug`.
+      render: text

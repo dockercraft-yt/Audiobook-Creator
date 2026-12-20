@@ -1,0 +1,34 @@
+name: Feature request
+description: Suggest a new feature or an improvement
+title: "[Feature]: "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for your idea. Please write in English or German.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: Describe the problem or task you have today.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Suggested solution
+      description: How could it work? Sketches or screenshots help.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: How do you solve it today, or which other tools do it?
+  - type: dropdown
+    id: variant
+    attributes:
+      label: Which variant is it about?
+      options:
+        - All
+        - Docker
+        - Linux app
+        - Windows app
